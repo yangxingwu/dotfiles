@@ -73,7 +73,6 @@ After bootstrap, run `./install.sh` to install modules.
 | `starship` | all | rust | Starship prompt (catppuccin macchiato) |
 | `ghostty` | macOS | — | Ghostty terminal emulator + config |
 | `nvim` | all | rust, golang, git, cli-tools, python, nodejs | Neovim + LazyVim configuration |
-| `zellij` | all | rust | Zellij terminal multiplexer (catppuccin) |
 | `zsh-config` | all | cli-tools | Shell environment, history, options, eza/bat aliases |
 
 Modules run in the order listed above. Platform-gated modules (macOS only) are
@@ -87,12 +86,12 @@ ones. The layering is:
 
 1. **Foundation** — `homebrew` (brew must be on PATH first), fonts, `ssh`.
 2. **Language toolchains** — `rust`, then `golang`. `rust` underpins most of the
-   installed tooling: `cli-tools`, `sheldon`, `atuin`, `starship`, `zellij`, the
+   installed tooling: `cli-tools`, `sheldon`, `atuin`, `starship`, the
    `fnm` used by `nodejs`, and `tree-sitter-cli` in `nvim` are all built with cargo.
 3. **Core tools** — `git` (needs ssh + rust + golang), `cli-tools`, `python`, `nodejs`.
 4. **Shell UX** — `fzf`, `zoxide`, `sheldon`, `atuin`, `starship`.
 5. **Editor / terminal** — `ghostty`, `nvim` (the heaviest — it depends on rust,
-   golang, git, cli-tools, python, and nodejs), `zellij`.
+   golang, git, cli-tools, python, and nodejs).
 6. **Shell glue last** — `zsh-config` (its aliases assume `eza`/`bat`, its `EDITOR`
    assumes `nvim`).
 
@@ -141,7 +140,7 @@ in the correct order.
 ./uninstall.sh
 
 # Uninstall specific modules only
-./uninstall.sh --only zellij,nvim
+./uninstall.sh --only nvim,git
 ```
 
 ### Git Identity
@@ -206,7 +205,7 @@ Re-running `install.sh` is idempotent and refreshes **all managed configuration*
 match the current repo:
 
 - Managed shell blocks (`# BEGIN/END dotfiles:*`) are rewritten
-- Config files (starship, bat, fzf, lazygit, ghostty, zellij, git, SSH defaults, …)
+- Config files (starship, bat, fzf, lazygit, ghostty, git, SSH defaults, …)
   are overwritten
 - External configs are pulled to latest: the Neovim config repo, catppuccin themes,
   and sheldon plugins

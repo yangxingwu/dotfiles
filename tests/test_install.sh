@@ -117,7 +117,6 @@ printf '\n══ Phase 2: Verifying install ══\n'
 assert_command git
 assert_command zsh
 assert_command nvim
-assert_command zellij
 assert_command fzf
 assert_dir_exists "${HOME}/.local/share/fzf/catppuccin"
 assert_file_exists "${HOME}/.config/dotfiles/fzf.zsh"
@@ -214,10 +213,6 @@ assert_dir_exists "${HOME}/.config/nvim/.git"
 assert_dir_exists "${HOME}/.local/share/nvim/lazy"
 assert_command luarocks
 
-# zellij
-assert_file_exists "${HOME}/.config/zellij/config.kdl"
-assert_file_contains "${HOME}/.config/zellij/config.kdl" "catppuccin-mocha"
-
 # Module status file
 assert_file_exists "${HOME}/.config/dotfiles/installed-modules"
 assert_file_contains "${HOME}/.config/dotfiles/installed-modules" "rust"
@@ -276,9 +271,6 @@ if [[ "${OS}" == "mac" ]]; then
 fi
 assert_file_missing "${HOME}/.config/starship.toml"
 assert_dir_missing "${HOME}/.config/nvim"
-
-# zellij cleanup
-assert_dir_missing "${HOME}/.config/zellij"
 
 # Managed blocks removed from ~/.zshrc
 assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:fzf"

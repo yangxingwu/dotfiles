@@ -877,113 +877,11 @@ built-in catppuccin themes.
 
 ---
 
-### Zellij
+### Terminal multiplexing
 
-**What it is:** A modern terminal multiplexer (written in Rust) — run multiple
-terminal sessions in one window, detach and reattach sessions, split panes.
-
-**Why this tool (replacing tmux):**
-- Bell notifications pass through transparently — Claude Code notifications work
-- Mouse selection is pane-aware — no text bleeding across pane boundaries
-- Discoverable UI — bottom bar always shows available keys for the current mode
-- Simple configuration — KDL format, excellent defaults out of the box
-
-**Core concepts:**
-
-```
-Session (workspace)
- └── Tab (like browser tabs)
-      └── Pane (terminal instance)
-```
-
-**Mode system:** Zellij organizes keybindings into modes. Enter a mode, then
-press a single key to perform an action. The bottom status bar shows available
-actions in real time.
-
-**Common keybindings:**
-
-| Action | Keys |
-|---|---|
-| Enter Pane mode | `Ctrl+p` |
-| New pane (down) | `Ctrl+p` → `d` |
-| New pane (right) | `Ctrl+p` → `r` |
-| Close pane | `Ctrl+p` → `x` |
-| Toggle floating pane | `Ctrl+p` → `w` |
-| Fullscreen toggle | `Ctrl+p` → `f` |
-| Enter Tab mode | `Ctrl+t` |
-| New tab | `Ctrl+t` → `n` |
-| Enter Session mode | `Ctrl+o` |
-| Detach session | `Ctrl+o` → `d` |
-| Enter Scroll mode | `Ctrl+s` |
-| Enter Resize mode | `Ctrl+n` |
-
-**Common usage:**
-
-```bash
-# Start a new named session
-zellij --session work
-
-# List sessions
-zellij ls
-
-# Reattach to a session
-zellij attach work
-
-# Kill a session
-zellij kill-session work
-```
-
-**Copying text from panes:**
-
-There are two ways to copy text from a Zellij pane:
-
-**Method 1: Via $EDITOR (keyboard-driven)**
-
-1. `Ctrl+s` — enter Scroll mode
-2. Press `e` — opens the entire scrollback buffer in `$EDITOR` (i.e. nvim)
-3. Use your editor's native selection and copy (in vim: `v` to enter Visual mode, select text, `"+y` to copy to system clipboard)
-4. Exit the editor (`:q` in vim)
-
-Note: your `$EDITOR` must have system clipboard integration configured. In Neovim, ensure `clipboard = "unnamedplus"` is set — otherwise copied text stays in the editor's internal register only.
-
-**Method 2: Mouse selection**
-
-| Action | Effect |
-|---|---|
-| Mouse drag | Copies to Zellij's internal clipboard (paste with system paste key) |
-| `Shift` + mouse drag | Bypasses Zellij, uses terminal emulator's native selection → system clipboard |
-
-For quickly copying a small snippet of text, `Shift` + mouse drag is the easiest approach.
-
-**Typical workflows:**
-
-- **Daily dev layout:** Create a session, split right (`Ctrl+p` → `r`), split
-  bottom in the right pane (`Ctrl+p` → `d`). Editor left, terminal top-right,
-  Claude Code bottom-right.
-- **SSH persistence:** Run `zellij --session work` on the remote server. If
-  disconnected, reconnect and `zellij attach work` — everything is intact.
-- **Floating pane:** `Ctrl+p` → `w` for a quick overlay pane (docs, git log),
-  press again to dismiss without disturbing your layout.
-- **Multi-project:** Use named sessions per project, detach/attach to switch
-  instantly.
-
-**Config location:**
-- `~/.config/zellij/config.kdl` — Zellij configuration
-
-**Migrating from tmux:**
-
-| tmux | Zellij | Action |
-|---|---|---|
-| `tmux new -s work` | `zellij --session work` | Create named session |
-| `tmux ls` | `zellij ls` | List sessions |
-| `tmux attach -t work` | `zellij attach work` | Attach to session |
-| `tmux kill-session -t work` | `zellij kill-session work` | Kill session |
-| `Ctrl+b d` | `Ctrl+o` → `d` | Detach session |
-| `Ctrl+b "` | `Ctrl+p` → `d` | Split horizontal |
-| `Ctrl+b %` | `Ctrl+p` → `r` | Split vertical |
-| `Ctrl+b arrow` | `Ctrl+p` → `arrow` | Navigate panes |
-| `Ctrl+b c` | `Ctrl+t` → `n` | New tab/window |
-| `Ctrl+b [` | `Ctrl+s` | Scroll/copy mode |
+**Terminal multiplexing** is provided by Rex's built-in multiplexer. Rex is not
+managed by this repo — see its official documentation for sessions, windows and
+panes.
 
 ---
 
@@ -1180,7 +1078,6 @@ Running `./install.sh` again updates them idempotently.
 | `~/.config/nvim/` | nvim | LazyVim configuration (cloned repo) |
 | `~/.config/sheldon/plugins.toml` | sheldon | Declarative plugin list |
 | `~/.config/starship.toml` | starship | Prompt configuration (catppuccin/starship, macchiato) |
-| `~/.config/zellij/config.kdl` | zellij | Zellij configuration |
 
 ### Git configuration
 
@@ -1211,7 +1108,6 @@ Running `./install.sh` again updates them idempotently.
 | `~/.local/share/fzf/catppuccin/` | fzf | Catppuccin fzf theme (git clone) |
 | `~/.local/share/lazygit/catppuccin/` | git | Catppuccin lazygit theme (git clone) |
 | `~/.local/share/sheldon/` | sheldon | Downloaded plugin repositories |
-| `~/.config/zellij/` | zellij | Zellij config directory |
 | `~/.local/share/zoxide/db.zo` | zoxide | Directory frecency database |
 
 ---
@@ -1233,7 +1129,7 @@ git pull
 
 ```bash
 # Install only specific modules
-./install.sh --only git,nvim,zellij
+./install.sh --only git,nvim
 
 # Install everything except certain modules
 ./install.sh --skip ghostty,font-hack-nerd-font
@@ -1299,8 +1195,7 @@ Modules run in dependency order. The full sequence is:
 14. starship
 15. ghostty (macOS only)
 16. nvim
-17. zellij
-18. zsh-config
+17. zsh-config
 
 ### Troubleshooting
 
