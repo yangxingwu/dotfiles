@@ -6,8 +6,8 @@
 
 | Hook | Action |
 |---|---|
-| `install` | download and extract Go tarball from go.dev to `/usr/local/go`; write PATH block to `~/.zprofile` |
-| `uninstall` | remove block from `~/.zprofile`; reset GOPROXY/GO111MODULE env vars. Does NOT remove the Go binary |
+| `install` | download and extract Go tarball from go.dev to `/usr/local/go`; write PATH block to `~/.zshenv` |
+| `uninstall` | remove block from `~/.zshenv`; reset GOPROXY/GO111MODULE env vars. Does NOT remove the Go binary |
 
 ## `--mirror-cn` flag
 

@@ -6,8 +6,8 @@
 
 | Hook | Action |
 |---|---|
-| `install` | install rustup via official installer; source `~/.cargo/env`; write managed `rust` block to `~/.zprofile` |
-| `uninstall` | remove `rust` block from `~/.zprofile`; remove `~/.cargo/config.toml` |
+| `install` | install rustup via official installer; source `~/.cargo/env`; write managed `rust` block to `~/.zshenv` |
+| `uninstall` | remove `rust` block from `~/.zshenv`; remove `~/.cargo/config.toml` |
 
 ## `--mirror-cn` flag
 
@@ -25,5 +25,5 @@ When `./install.sh --mirror-cn` is used, the rust module configures
 - Homebrew / package-manager `rustup` installations (which do not create
   `~/.cargo/env`) are not supported; uninstall them first (e.g.
   `brew uninstall rustup`) and re-run `./install.sh`.
-- The managed `rust` block in `~/.zprofile` contains: `. "${HOME}/.cargo/env"`.
+- The managed `rust` block in `~/.zshenv` contains: `. "${HOME}/.cargo/env"`.
 - Must run before nvim and sheldon (both need cargo).

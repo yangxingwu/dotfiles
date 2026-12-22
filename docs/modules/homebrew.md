@@ -3,11 +3,11 @@
 Homebrew shell environment setup for macOS.
 
 Homebrew itself is installed by `bootstrap-macos.sh`. This module only writes
-the shell initialization block so that `brew` is available in login shells.
+the shell initialization block so that `brew` is available in interactive shells.
 
 ## What it does
 
-Writes a managed block to `~/.zprofile` that runs `eval "$(brew shellenv)"`.
+Writes a prepended managed block to `~/.zshrc` that runs `eval "$(brew shellenv)"`.
 This adds Homebrew's bin/sbin directories to PATH and sets HOMEBREW_PREFIX,
 HOMEBREW_CELLAR, HOMEBREW_REPOSITORY, MANPATH, and INFOPATH.
 
@@ -15,14 +15,14 @@ HOMEBREW_CELLAR, HOMEBREW_REPOSITORY, MANPATH, and INFOPATH.
 
 | Hook | Action |
 |---|---|
-| `install` | Write shellenv block to ~/.zprofile |
-| `uninstall` | Remove shellenv block from ~/.zprofile |
+| `install` | Write shellenv block to ~/.zshrc (prepend) |
+| `uninstall` | Remove shellenv block from ~/.zshrc |
 
 ## Configuration
 
 | File | Content |
 |---|---|
-| `~/.zprofile` block `homebrew` | `eval "$(brew shellenv)"` |
+| `~/.zshrc` block `homebrew` | `eval "$(brew shellenv)"` |
 
 ## Notes
 

@@ -15,7 +15,7 @@ CLI tool installation.
 
 ## Configuration
 
-PATH block in `~/.zprofile` (block ID: `python`):
+PATH block in `~/.zshenv` (block ID: `python`):
 
 ```bash
 export PATH="${HOME}/.local/bin:${PATH}"
@@ -40,8 +40,8 @@ pip install flask
 
 | Hook | Action |
 |---|---|
-| `install` | install python3/pip/venv/pipx packages; write PATH block to ~/.zprofile |
-| `uninstall` | remove PATH block from ~/.zprofile; packages retained |
+| `install` | install python3/pip/venv/pipx packages; write PATH block to ~/.zshenv |
+| `uninstall` | remove PATH block from ~/.zshenv; packages retained |
 
 ## Notes
 

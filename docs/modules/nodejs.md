@@ -12,7 +12,7 @@ and automatic version switching via .node-version / .nvmrc files.
 
 ## Configuration
 
-Shell block in `~/.zprofile` (block ID: `nodejs`):
+Shell block in `~/.zshenv` (block ID: `nodejs`):
 
 ```bash
 eval "$(fnm env --use-on-cd)"

@@ -25,7 +25,7 @@
 
 ### zsh
 
-**是什么**: zsh 是 macOS 的默认 shell，也是目前功能最丰富的交互式 shell。本项目以 zsh 为核心，所有模块的 shell 集成（init block、alias、函数）都写入 `~/.zshrc` 或 `~/.zprofile`。
+**是什么**: zsh 是 macOS 的默认 shell，也是目前功能最丰富的交互式 shell。本项目以 zsh 为核心，所有模块的 shell 集成（init block、alias、函数）都写入 `~/.zshrc` 或 `~/.zshenv`。
 
 **为什么选它**: macOS 默认 shell；插件生态成熟；补全系统强大；兼容 bash 大部分语法。
 
@@ -34,7 +34,7 @@
 | 文件 | 用途 |
 |---|---|
 | `~/.zshrc` | 交互式 shell 配置（插件加载、别名、快捷键绑定） |
-| `~/.zprofile` | 登录 shell 配置（PATH 环境变量） |
+| `~/.zshenv` | 所有 shell 环境配置（PATH 环境变量） |
 
 ---
 
@@ -689,7 +689,7 @@ cargo init
 **配置文件位置**:
 - `~/.rustup/` — rustup 数据（工具链）
 - `~/.cargo/` — cargo 数据（注册表缓存、已安装二进制）
-- `~/.zprofile` 中的 `rust` block — `. "${HOME}/.cargo/env"`
+- `~/.zshenv` 中的 `rust` block — `. "${HOME}/.cargo/env"`
 
 > **注意**: 仅支持通过官方安装器（`https://sh.rustup.rs`，会生成 `~/.cargo/env`）安装的 `rustup`。不支持通过 Homebrew 或系统包管理器安装的 `rustup`（如 `brew install rustup`）——运行 `./install.sh` 前请先卸载（如 `brew uninstall rustup`）。
 
@@ -728,7 +728,7 @@ go build -o myapp .
 - `go install` 安装的工具: `~/go/bin/`
 
 **配置文件位置**:
-- `~/.zprofile` 中的 `golang` block — PATH 配置
+- `~/.zshenv` 中的 `golang` block — PATH 配置
 
 ---
 
@@ -762,7 +762,7 @@ pip list                       # 查看已安装包
 **二进制位置**: `~/.local/bin/`（pipx 安装的工具 + pip --user 的二进制）
 
 **配置文件位置**:
-- `~/.zprofile` 中的 `python` block — `export PATH="${HOME}/.local/bin:${PATH}"`
+- `~/.zshenv` 中的 `python` block — `export PATH="${HOME}/.local/bin:${PATH}"`
 - `~/.local/share/pipx/venvs/` — pipx 的隔离虚拟环境
 
 ---
@@ -805,14 +805,14 @@ npm -v
 fnm list
 ```
 
-**自动切换原理**: `~/.zprofile` 中的 shell block 包含 `--use-on-cd` 参数，当你进入包含 `.node-version` 或 `.nvmrc` 文件的目录时，fnm 会自动切换到对应版本。
+**自动切换原理**: `~/.zshenv` 中的 shell block 包含 `--use-on-cd` 参数，当你进入包含 `.node-version` 或 `.nvmrc` 文件的目录时，fnm 会自动切换到对应版本。
 
 **二进制位置**:
 - fnm: `~/.cargo/bin/fnm`
 - Node 版本和全局包: `~/.local/share/fnm/`
 
 **配置文件位置**:
-- `~/.zprofile` 中的 `nodejs` block — `eval "$(fnm env --use-on-cd)"`
+- `~/.zshenv` 中的 `nodejs` block — `eval "$(fnm env --use-on-cd)"`
 
 ---
 
@@ -968,6 +968,7 @@ cd ~/.local/share/fzf/catppuccin && git pull
 
 | Block ID | 内容 |
 |---|---|
+| `homebrew` | Homebrew shellenv（仅 macOS） |
 | `sheldon` | `eval "$(sheldon source)"` + compinit |
 | `fzf` | `source "${HOME}/.config/dotfiles/fzf.zsh"` |
 | `zoxide` | `eval "$(zoxide init zsh)"` |
@@ -977,11 +978,10 @@ cd ~/.local/share/fzf/catppuccin && git pull
 | `ssh` | `source "${HOME}/.config/dotfiles/ssh-wrapper.sh"` |
 | `zsh-config` | 环境变量、历史记录、选项、别名 |
 
-### ~/.zprofile managed blocks
+### ~/.zshenv managed blocks
 
 | Block ID | 内容 |
 |---|---|
-| `homebrew` | Homebrew shellenv（仅 macOS） |
 | `rust` | `. "${HOME}/.cargo/env"` |
 | `golang` | Go PATH 配置 |
 | `python` | `export PATH="${HOME}/.local/bin:${PATH}"` |

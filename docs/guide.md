@@ -43,7 +43,7 @@ correction) while remaining compatible with bash scripts.
 # - Glob qualifiers: ls *(.) lists only files, ls *(/) lists only directories
 ```
 
-**Config location:** `~/.zshrc` (managed blocks written by modules), `~/.zprofile` (PATH setup)
+**Config location:** `~/.zshrc` (managed blocks written by modules), `~/.zshenv` (PATH setup)
 
 ---
 
@@ -721,7 +721,7 @@ cargo --version
 rustup target add x86_64-unknown-linux-musl
 ```
 
-**Binary location:** `~/.cargo/bin/` (added to PATH via `~/.zprofile`)
+**Binary location:** `~/.cargo/bin/` (added to PATH via `~/.zshenv`)
 
 > **Note:** Only the official `rustup` installer (`https://sh.rustup.rs`, which creates `~/.cargo/env`) is supported. Homebrew / package-manager `rustup` installations (e.g., `brew install rustup`) are not supported — uninstall them first (e.g., `brew uninstall rustup`) before running `./install.sh`.
 
@@ -760,7 +760,7 @@ go build -o myapp .
 **Binary locations:**
 - Go toolchain: `/usr/local/go/bin/`
 - Installed tools: `~/go/bin/`
-- Both added to PATH via `~/.zprofile`
+- Both added to PATH via `~/.zshenv`
 
 ---
 
@@ -800,7 +800,7 @@ deactivate
 pipx list
 ```
 
-**Binary location:** `~/.local/bin/` (pipx and pip --user binaries, added to PATH via `~/.zprofile`)
+**Binary location:** `~/.local/bin/` (pipx and pip --user binaries, added to PATH via `~/.zshenv`)
 
 ---
 
@@ -846,7 +846,7 @@ npm -v
 fnm list
 ```
 
-**How auto-switching works:** The shell block in `~/.zprofile` includes
+**How auto-switching works:** The shell block in `~/.zshenv` includes
 `--use-on-cd`, which makes fnm automatically switch Node versions when you
 enter a directory containing a `.node-version` or `.nvmrc` file.
 
@@ -1047,6 +1047,7 @@ Running `./install.sh` again updates them idempotently.
 
 | Block ID | Content |
 |---|---|
+| `homebrew` | Homebrew shellenv (macOS only) |
 | `fzf` | `source "${HOME}/.config/dotfiles/fzf.zsh"` |
 | `zoxide` | `eval "$(zoxide init zsh)"` |
 | `sheldon` | `eval "$(sheldon source)"` + `autoload -Uz compinit && compinit` |
@@ -1056,11 +1057,10 @@ Running `./install.sh` again updates them idempotently.
 | `ssh` | `source "${HOME}/.config/dotfiles/ssh-wrapper.sh"` |
 | `zsh-config` | Environment variables, history, options, aliases |
 
-### Files written to ~/.zprofile (managed blocks)
+### Files written to ~/.zshenv (managed blocks)
 
 | Block ID | Content |
 |---|---|
-| `homebrew` | Homebrew shellenv (macOS only) |
 | `rust` | `. "${HOME}/.cargo/env"` |
 | `golang` | PATH additions for `/usr/local/go/bin` and `~/go/bin` |
 | `python` | `export PATH="${HOME}/.local/bin:${PATH}"` |
@@ -1171,7 +1171,7 @@ See the project README for full details on each mirror configuration.
 ```
 
 **What uninstall does:**
-- Removes managed blocks from `~/.zshrc` and `~/.zprofile`
+- Removes managed blocks from `~/.zshrc` and `~/.zshenv`
 - Removes configuration files written by each module
 - Removes cloned repositories (catppuccin themes, nvim config)
 - Does NOT remove installed binaries (brew/apt/cargo/go packages stay)
@@ -1203,8 +1203,8 @@ Modules run in dependency order. The full sequence is:
 
 ```bash
 # Shell changes not taking effect?
-# Source your profile or open a new terminal
-source ~/.zprofile
+# Source your shell config or open a new terminal
+source ~/.zshenv
 source ~/.zshrc
 
 # Or just open a new terminal tab/window
