@@ -23,6 +23,11 @@ install() {
   fi
 
   if core::check_installed rustup; then
+    if [[ ! -f "${HOME}/.cargo/env" ]]; then
+      core::log ERROR "rustup found at $(command -v rustup), but ${HOME}/.cargo/env is missing (e.g. Homebrew install or incomplete setup)"
+      core::log ERROR "Remove existing rustup (e.g. 'brew uninstall rustup') and re-run ./install.sh"
+      return 1
+    fi
     core::log INFO "rustup already installed — skipping"
     core::summary "    ✓ rustup already installed"
   else

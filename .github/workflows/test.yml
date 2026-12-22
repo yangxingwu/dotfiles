@@ -19,6 +19,13 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Remove pre-installed Homebrew rustup
+        # Runner pre-installs Homebrew rustup without ~/.cargo/env.
+        run: |
+          if brew list --formula rustup >/dev/null 2>&1; then
+            brew uninstall rustup
+            rm -rf "$(brew --prefix)/bin/rustup" ~/.rustup ~/.cargo
+          fi
       - uses: actions/cache@v5
         with:
           path: |
