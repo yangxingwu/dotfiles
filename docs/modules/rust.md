@@ -22,5 +22,8 @@ When `./install.sh --mirror-cn` is used, the rust module configures
 - Installed via `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
   (official rustup installer).
 - `~/.cargo/env` must exist after install — hard error if absent.
+- Homebrew / package-manager `rustup` installations (which do not create
+  `~/.cargo/env`) are not supported; uninstall them first (e.g.
+  `brew uninstall rustup`) and re-run `./install.sh`.
 - The managed `rust` block in `~/.zprofile` contains: `. "${HOME}/.cargo/env"`.
 - Must run before nvim and sheldon (both need cargo).

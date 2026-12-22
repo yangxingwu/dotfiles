@@ -723,6 +723,8 @@ rustup target add x86_64-unknown-linux-musl
 
 **Binary location:** `~/.cargo/bin/` (added to PATH via `~/.zprofile`)
 
+> **Note:** Only the official `rustup` installer (`https://sh.rustup.rs`, which creates `~/.cargo/env`) is supported. Homebrew / package-manager `rustup` installations (e.g., `brew install rustup`) are not supported — uninstall them first (e.g., `brew uninstall rustup`) before running `./install.sh`.
+
 ---
 
 ### Go

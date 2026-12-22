@@ -691,6 +691,8 @@ cargo init
 - `~/.cargo/` — cargo 数据（注册表缓存、已安装二进制）
 - `~/.zprofile` 中的 `rust` block — `. "${HOME}/.cargo/env"`
 
+> **注意**: 仅支持通过官方安装器（`https://sh.rustup.rs`，会生成 `~/.cargo/env`）安装的 `rustup`。不支持通过 Homebrew 或系统包管理器安装的 `rustup`（如 `brew install rustup`）——运行 `./install.sh` 前请先卸载（如 `brew uninstall rustup`）。
+
 ---
 
 ### Go
