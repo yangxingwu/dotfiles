@@ -20,6 +20,19 @@ set -euo pipefail
 IFS=$'\n\t'
 
 detect::os() {
+  if [[ -n "${DOTFILES_OS:-}" ]]; then
+    case "${DOTFILES_OS}" in
+    mac | linux)
+      export DOTFILES_OS
+      return 0
+      ;;
+    *)
+      printf 'error: unsupported DOTFILES_OS override: %s (supported: mac, linux)\n' "${DOTFILES_OS}" >&2
+      return 1
+      ;;
+    esac
+  fi
+
   case "$(uname -s)" in
   Darwin) export DOTFILES_OS="mac" ;;
   Linux) export DOTFILES_OS="linux" ;;
@@ -35,6 +48,19 @@ detect::os() {
 # the system package manager. Users who want that can set
 # DOTFILES_PKG_MANAGER=brew before calling detect::pkg_manager.
 detect::pkg_manager() {
+  if [[ -n "${DOTFILES_PKG_MANAGER:-}" ]]; then
+    case "${DOTFILES_PKG_MANAGER}" in
+    brew | apt | dnf)
+      export DOTFILES_PKG_MANAGER
+      return 0
+      ;;
+    *)
+      printf 'error: unsupported DOTFILES_PKG_MANAGER override: %s (supported: brew, apt, dnf)\n' "${DOTFILES_PKG_MANAGER}" >&2
+      return 1
+      ;;
+    esac
+  fi
+
   case "${DOTFILES_OS}" in
   mac)
     if command -v brew >/dev/null 2>&1; then
