@@ -519,10 +519,12 @@ core::summary() {
   _CORE_SUMMARY+=("${1}")
 }
 
-# core::print_summary
+# core::print_summary [label]
 # In --summary mode: prints the detailed summary box with all collected
-# entries plus timing/log path. In default mode: prints a single INFO line.
+# entries plus timing/log path. In default mode: prints a single INFO line
+# ("<label> complete: ..."; defaults to "Install").
 core::print_summary() {
+  local label="${1:-Install}"
   local end_time elapsed
   end_time="$(date +%s)"
   elapsed="$((end_time - _CORE_INSTALL_START))"
@@ -548,6 +550,6 @@ core::print_summary() {
     printf '  %s\n' "${stats}"
     printf '══════════════════════════════════════════════════\n'
   else
-    core::log INFO "Install complete: ${stats}"
+    core::log INFO "${label} complete: ${stats}"
   fi
 }

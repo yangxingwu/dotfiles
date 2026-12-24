@@ -62,7 +62,7 @@ main() {
   core::summary "  go-installed tools) are left in place. Remove them manually"
   core::summary "  if needed."
 
-  core::print_summary
+  core::print_summary "Uninstall"
 }
 
 main "$@"
