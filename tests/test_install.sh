@@ -243,6 +243,21 @@ assert_file_contains "${HOME}/.zshrc" "BEGIN dotfiles:zsh-config"
 assert_file_contains "${HOME}/.zshrc" 'EDITOR="nvim"'
 assert_file_contains "${HOME}/.zshrc" "setopt share_history"
 
+# Sheldon config (inline compinit, plugin load order, adaptive ANSI-16 for fzf-tab)
+assert_file_exists "${HOME}/.config/sheldon/plugins.toml"
+assert_file_not_contains "${HOME}/.zshrc" "autoload -Uz compinit"
+sheldon source >/tmp/sheldon-source.zsh
+assert_file_contains /tmp/sheldon-source.zsh "zstyle ':fzf-tab:\*' fzf-flags --color=16"
+assert "sheldon load order: zsh-completions -> compinit -> fzf-tab -> autosuggestions -> syntax-highlighting" \
+  awk '
+    /zsh-completions/ && !c { c = NR }
+    /compinit/ && !i { i = NR }
+    /fzf-tab\.plugin\.zsh/ && !f { f = NR }
+    /zsh-autosuggestions\.plugin\.zsh/ && !a { a = NR }
+    /zsh-syntax-highlighting\.plugin\.zsh/ && !s { s = NR }
+    END { exit !(c > 0 && c < i && i < f && f < a && a < s) }
+  ' /tmp/sheldon-source.zsh
+
 # Atuin
 assert_command atuin
 assert_file_exists "${HOME}/.config/atuin/config.toml"
@@ -294,6 +309,10 @@ assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:zsh-config"
 
 # Atuin uninstall
 assert_file_missing "${HOME}/.config/atuin/config.toml"
+
+# Sheldon uninstall
+assert_dir_missing "${HOME}/.config/sheldon"
+assert_dir_missing "${HOME}/.local/share/sheldon"
 
 # Managed blocks removed from ~/.zshenv
 assert_file_not_contains "${HOME}/.zshenv" "BEGIN dotfiles:rust"

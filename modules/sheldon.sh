@@ -47,6 +47,9 @@ inline = "autoload -Uz compinit && compinit"
 
 [plugins.fzf-tab]
 github = "Aloxaf/fzf-tab"
+# fzf-tab clears FZF_DEFAULT_OPTS by default, so pass --color=16 explicitly to
+# inherit the terminal's ANSI-16 palette (adaptive light/dark theme).
+hooks.post = "zstyle ':fzf-tab:*' fzf-flags --color=16"
 
 [plugins.zsh-safe-rm]
 github = "mattmc3/zsh-safe-rm"
