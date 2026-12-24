@@ -97,8 +97,8 @@ install() {
     core::summary "    ✓ $(go version) already installed"
   fi
 
-  # Activate for the rest of this install run.
-  export PATH="${PATH}:/usr/local/go/bin:${HOME}/go/bin"
+  # Activate for the rest of this install run (prepend to match ~/.zshenv).
+  export PATH="${HOME}/go/bin:/usr/local/go/bin:${PATH}"
 
   # Set GOPROXY for China mirror if requested.
   # See: https://goproxy.cn

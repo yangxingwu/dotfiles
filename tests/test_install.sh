@@ -118,6 +118,7 @@ assert_command git
 assert_command zsh
 assert_command nvim
 assert_command fzf
+assert "fzf supports --zsh" bash -c 'fzf --zsh >/dev/null 2>&1'
 assert_file_exists "${HOME}/.config/dotfiles/fzf.zsh"
 assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "FZF_DEFAULT_COMMAND"
 assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "--color=16"

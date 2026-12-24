@@ -3,7 +3,7 @@
 # Platform: all
 #
 # Configures:
-#   - fzf binary installation
+#   - fzf binary installation via go install (>= 0.48.0)
 #   - ANSI 16-color mode (--color=16, upstream Default16, inherits terminal palette)
 #   - fd as default search source (respects .gitignore)
 #   - bat as file preview for Ctrl+T
@@ -19,9 +19,29 @@ IFS=$'\n\t'
 MODULE_NAME="fzf"
 MODULE_DESC="fzf fuzzy finder with fd/bat/eza integration"
 MODULE_PLATFORM="all"
-MODULE_DEPS=("cli-tools")
+MODULE_DEPS=("golang" "cli-tools")
 
+# Minimum fzf version with embedded `fzf --zsh` shell integration (Ubuntu 22.04
+# apt ships 0.29.0, which lacks --zsh and the fzf#4501 dim-border fix).
+_FZF_MIN_VERSION="0.48.0"
 _FZF_INIT_SCRIPT="${DOTFILES_CONFIG_DIR}/fzf.zsh"
+
+# Install fzf via go install (version-gated so older distro packages like
+# Ubuntu 22.04's 0.29.0 are upgraded to a version supporting `fzf --zsh`).
+_fzf::install_fzf() {
+  local fzf_version=""
+  if core::check_installed fzf; then
+    fzf_version="$(fzf --version | awk '{print $1}')"
+  fi
+
+  if [[ -n "${fzf_version}" ]] && core::version_ge "${fzf_version}" "${_FZF_MIN_VERSION}"; then
+    core::log INFO "Already installed: fzf (${fzf_version})"
+    core::summary "    ✓ fzf already installed"
+  else
+    core::run_cmd "Installing fzf" go install github.com/junegunn/fzf@latest || return 1
+    core::summary "    ✓ fzf installed via go"
+  fi
+}
 
 # Write fzf configuration to ~/.config/dotfiles/fzf.zsh and source from .zshrc.
 _fzf::write_config() {
@@ -106,7 +126,7 @@ FZF_CONFIG
 }
 
 install() {
-  core::pkg_install fzf || return 1
+  _fzf::install_fzf || return 1
   _fzf::write_config || return 1
 }
 
@@ -117,4 +137,8 @@ uninstall() {
   rm -f "${_FZF_INIT_SCRIPT}"
   core::log INFO "Removed ${_FZF_INIT_SCRIPT}"
   core::summary "    ✓ removed ~/.config/dotfiles/fzf.zsh"
+
+  # Binary intentionally NOT removed (consistent with other go-installed tools).
+  core::log INFO "Retained binary: fzf"
+  core::summary "    — retained binary: fzf"
 }

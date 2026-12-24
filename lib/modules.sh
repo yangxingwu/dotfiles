@@ -10,7 +10,7 @@ DOTFILES_MODULES=(
   font-hack-nerd-font
   ssh       # before git: SSH key needed for git commit signing
   rust      # before git/nvim: cargo for delta, tree-sitter-cli
-  golang    # before git/nvim: go install lazygit
+  golang    # before git/fzf/nvim: go install lazygit, fzf
   git       # after ssh/rust/golang: needs SSH key, cargo, go
   cli-tools # after rust/golang: cargo tools; before fzf: fzf preview uses bat/fd
   python    # after cli-tools: no hard deps; before fzf: logical grouping
