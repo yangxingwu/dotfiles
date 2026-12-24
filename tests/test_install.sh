@@ -137,6 +137,7 @@ assert_command rg
 assert_command fd
 assert_command jq
 assert_command tldr
+assert_command ast-grep
 assert_file_exists "${HOME}/.config/bat/config"
 assert_file_contains "${HOME}/.config/bat/config" '--theme-dark="Catppuccin Mocha"'
 assert_file_contains "${HOME}/.config/bat/config" '--theme-light="Catppuccin Latte"'
@@ -341,6 +342,7 @@ assert_command rg
 assert_command fd
 assert_command jq
 assert_command tldr
+assert_command ast-grep
 
 # SSH module uninstall — wrapper removed, user data retained
 assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:ssh"

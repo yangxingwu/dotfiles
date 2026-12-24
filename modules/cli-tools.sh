@@ -27,7 +27,7 @@ set -euo pipefail
 IFS=$'\n\t'
 
 MODULE_NAME="cli-tools"
-MODULE_DESC="Modern CLI replacements (bat, eza, rg, fd, jq, tldr)"
+MODULE_DESC="Modern CLI replacements (bat, eza, rg, fd, jq, tldr, ast-grep)"
 MODULE_PLATFORM="all"
 MODULE_DEPS=("rust")
 
