@@ -2,77 +2,55 @@
 
 ## Development Environment
 
-Install required tools:
+Install required lint/format tools:
 
 ```bash
 # macOS
 brew install shellcheck shfmt
 
 # Linux (apt)
-apt-get install shellcheck
-# shfmt: download from https://github.com/mvdan/sh/releases
+sudo apt-get install -y shellcheck shfmt
 ```
-
-Install [Claude Code](https://claude.ai/code) for AI-assisted development (recommended).
-
-## Development Workflow
-
-See `CLAUDE.md` for the full workflow. Summary:
-
-**Large changes** (new module, architecture change, refactor):
-1. Run `superpowers:writing-plans` in Claude Code
-2. Design doc + tasks saved to `docs/changes/YYYY-MM-DD-<topic>/`
-3. Implement following the tasks file
-4. Optionally run `/change` for a lightweight summary
-
-**Small changes** (bugfix, config tweak):
-1. Implement directly
-2. Run `/change` to record the change in `docs/changes/YYYY-MM-DD-<slug>/change.md`
 
 ## Adding a New Module
 
-Use the `/new-module <name>` slash command in Claude Code. It creates:
+1. Create `modules/<name>.sh` implementing the module interface contract documented in
+   `AGENTS.md` (`MODULE_NAME`, `MODULE_DESC`, `MODULE_PLATFORM`, optional `MODULE_DEPS`,
+   `install()`, `uninstall()`).
+2. Add `<name>` to `DOTFILES_MODULES` in `lib/modules.sh`.
+3. Create `docs/modules/<name>.md` documenting its hooks and notes.
+4. Add verification assertions to `tests/test_install.sh`.
 
-- `modules/<name>.sh` — module with standard interface (fill in `install()`)
-- `docs/modules/<name>.md` — documentation template
-- `.claude/rules/module-<name>.md` — path-scoped context rule (auto-generated, should be committed)
+## Code Style & Checks
 
-Then add `<name>` to the `DOTFILES_MODULES` array in `lib/modules.sh` and run:
+See `AGENTS.md` for full shell scripting standards. Formatting uses `shfmt` with
+`.editorconfig`.
+
+Before opening a PR, run:
 
 ```bash
-./install.sh
+for f in install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh; do
+  bash -n "$f"
+done
+shellcheck install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
+shfmt -d install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
 ```
 
-## Code Style
-
-Shell scripts follow `.claude/rules/shell-style.md`. Key rules:
-
-- `set -euo pipefail` + `IFS=$'\n\t'` in every script
-- Namespace all functions: `core::`, `detect::`, `install::`, `uninstall::`, `module::`
-- Use `[[ ]]` not `[ ]`; `printf` not `echo`
-- All user-visible output in modules goes through `core::log`
-
-The following are enforced automatically on every save:
-- `bash -n` — syntax check
-- `shellcheck` — lint
-- `shfmt` — auto-format (reads `.shfmt.toml`)
+CI runs these checks automatically in `.github/workflows/test.yml`.
 
 ## Commit Conventions
 
-[Conventional Commits](https://www.conventionalcommits.org/) format:
+Use [Conventional Commits](https://www.conventionalcommits.org/) with single-purpose
+commits:
 
 ```
-feat: add ghostty module
-fix: correct nvim symlink target path
-chore: update sheldon plugins.toml
-docs: add tmux module documentation
-refactor: extract backup timestamp to core.sh
+feat(fzf): install fzf via go install with >= 0.48.0 version gate
+fix(sheldon): load compinit and fzf-tab before widget-wrapping plugins
+style(fzf): drop trailing space in FZF_ALT_C_OPTS
+docs(sheldon): document plugin load order and inline compinit
+ci: add shell lint job (bash -n, shellcheck, shfmt)
 ```
 
 ## Change Documentation
 
-Every meaningful change should have a record in `docs/changes/`. Run `/change` at session
-end to generate `docs/changes/YYYY-MM-DD-<slug>/change.md` from the current git diff.
-
-Large changes already have `design.md` + `tasks.md` in their directory — a `change.md`
-is optional but appreciated for a concise summary.
+Record larger design/architecture changes under `docs/changes/YYYY-MM-DD-<slug>/`.
