@@ -73,7 +73,7 @@ export FZF_CTRL_R_COMMAND=""
 
 # Alt+C: directory jump with eza tree preview
 export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
-export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {}' "
+export FZF_ALT_C_OPTS="--preview 'eza --tree --level=2 --color=always {}'"
 
 # Activate fzf key bindings and completion for zsh
 eval "$(fzf --zsh)"
