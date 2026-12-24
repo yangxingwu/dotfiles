@@ -35,7 +35,7 @@ _fzf::write_config() {
 # 256-color terminal. Asking for ANSI 0-15 instead lets the terminal's palette
 # decide the pixels, which follows light/dark changes with no probing, works
 # over SSH, and repaints output already in the scrollback.
-export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS} --color=16 --height=60% --layout=reverse --border --info=inline"
+export FZF_DEFAULT_OPTS="--color=16 --height=60% --layout=reverse --border --info=inline"
 
 # Use fd as default source (respects .gitignore, fast, hidden files included)
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
