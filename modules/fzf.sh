@@ -101,13 +101,12 @@ fzf-grep-widget() {
         --delimiter : \
         --preview 'bat --color=always --theme=ansi {1} --highlight-line {2}' \
         --preview-window 'up,60%,border-bottom,+{2}+3/3,~3' \
-        --bind 'enter:become(echo {1} {2})'
+        --bind 'enter:become(printf "%s\t%s\n" {1} {2})'
   )"
   if [[ -n "${selected}" ]]; then
     local file line
-    file="$(echo "${selected}" | awk '{print $1}')"
-    line="$(echo "${selected}" | awk '{print $2}')"
-    BUFFER="nvim +${line} ${file}"
+    IFS=$'\t' read -r file line <<<"${selected}"
+    BUFFER="nvim +${line} ${(q)file}"
     zle accept-line
   fi
   zle reset-prompt
