@@ -14,6 +14,13 @@ on:
       - 'LICENSE'
   workflow_dispatch:
 
+env:
+  # Cache key version for compiled cargo/go binaries (~/.cargo, ~/go).
+  # Bump (e.g. v1 -> v2) when adding/removing a cargo or go tool, raising a
+  # minimum tool version floor, or needing a fresh cache. Each job's
+  # restore-keys falls back to the previous cache so only changed tools rebuild.
+  TOOLS_CACHE_VERSION: v1
+
 jobs:
   test-macos:
     runs-on: macos-latest
@@ -31,7 +38,9 @@ jobs:
           path: |
             ~/.cargo
             ~/go
-          key: macos-tools-${{ hashFiles('lib/modules.sh') }}
+          key: macos-tools-${{ env.TOOLS_CACHE_VERSION }}
+          restore-keys: |
+            macos-tools-
       - name: Run bootstrap
         run: ./bootstrap-macos.sh
       - name: Add brew bash to PATH
@@ -60,7 +69,9 @@ jobs:
           path: |
             /tmp/cargo-cache
             /tmp/go-cache
-          key: ubuntu-tools-${{ hashFiles('lib/modules.sh') }}
+          key: ubuntu-tools-${{ env.TOOLS_CACHE_VERSION }}
+          restore-keys: |
+            ubuntu-tools-
       - name: Prepare cache dirs
         run: mkdir -p /tmp/cargo-cache /tmp/go-cache && chmod -R 777 /tmp/cargo-cache /tmp/go-cache
       - name: Build test image
@@ -98,7 +109,9 @@ jobs:
           path: |
             /tmp/cargo-cache
             /tmp/go-cache
-          key: fedora-tools-${{ hashFiles('lib/modules.sh') }}
+          key: fedora-tools-${{ env.TOOLS_CACHE_VERSION }}
+          restore-keys: |
+            fedora-tools-
       - name: Prepare cache dirs
         run: mkdir -p /tmp/cargo-cache /tmp/go-cache && chmod -R 777 /tmp/cargo-cache /tmp/go-cache
       - name: Build test image
