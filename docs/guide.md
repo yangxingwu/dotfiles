@@ -113,11 +113,11 @@ at shell startup.
 
 | Plugin | Purpose |
 |---|---|
-| `zsh-users/zsh-autosuggestions` | Fish-like inline command suggestions (grayed text from history) |
-| `zsh-users/zsh-syntax-highlighting` | Syntax coloring as you type (valid commands = green, errors = red) |
 | `zsh-users/zsh-completions` | Additional completion definitions for hundreds of commands |
 | `Aloxaf/fzf-tab` | Replaces default tab completion with fzf-powered fuzzy matching |
 | `mattmc3/zsh-safe-rm` | Moves files to trash instead of permanent deletion on `rm` |
+| `zsh-users/zsh-autosuggestions` | Fish-like inline command suggestions (grayed text from history) |
+| `zsh-users/zsh-syntax-highlighting` | Syntax coloring as you type (valid commands = green, errors = red) |
 
 **Common usage:**
 
@@ -1072,7 +1072,7 @@ Running `./install.sh` again updates them idempotently.
 | `homebrew` | Homebrew shellenv (macOS only) |
 | `fzf` | `source "${HOME}/.config/dotfiles/fzf.zsh"` |
 | `zoxide` | `eval "$(zoxide init zsh)"` |
-| `sheldon` | `eval "$(sheldon source)"` + `autoload -Uz compinit && compinit` |
+| `sheldon` | `eval "$(sheldon source)"` (includes inline `compinit`) |
 | `atuin` | `eval "$(atuin init zsh)"` |
 | `starship` | `eval "$(starship init zsh)"` |
 | `ssh` | `source "${HOME}/.config/dotfiles/ssh-wrapper.sh"` |

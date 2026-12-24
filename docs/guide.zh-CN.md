@@ -96,11 +96,11 @@
 
 | 插件 | 作用 |
 |---|---|
-| zsh-autosuggestions | 根据历史记录自动建议命令（灰色文字，按 → 接受） |
-| zsh-syntax-highlighting | 输入时实时语法高亮（正确命令绿色，错误红色） |
 | zsh-completions | 额外的补全定义（数百个命令的 tab 补全） |
 | fzf-tab | 用 fzf 替代默认 tab 补全菜单（模糊搜索补全项） |
 | zsh-safe-rm | `rm` 命令改为移至回收站，防止误删 |
+| zsh-autosuggestions | 根据历史记录自动建议命令（灰色文字，按 → 接受） |
+| zsh-syntax-highlighting | 输入时实时语法高亮（正确命令绿色，错误红色） |
 
 **常用命令**:
 
@@ -118,7 +118,7 @@ cat ~/.config/sheldon/plugins.toml
 **配置文件位置**:
 - `~/.config/sheldon/plugins.toml` — 插件声明
 - `~/.local/share/sheldon/` — 插件下载缓存
-- `~/.zshrc` 中的 `sheldon` block — `eval "$(sheldon source)"` + compinit
+- `~/.zshrc` 中的 `sheldon` block — `eval "$(sheldon source)"`（`compinit` 在 `plugins.toml` 中按序内联执行）
 
 ---
 
@@ -977,7 +977,7 @@ Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 | Block ID | 内容 |
 |---|---|
 | `homebrew` | Homebrew shellenv（仅 macOS） |
-| `sheldon` | `eval "$(sheldon source)"` + compinit |
+| `sheldon` | `eval "$(sheldon source)"`（含内联 `compinit`） |
 | `fzf` | `source "${HOME}/.config/dotfiles/fzf.zsh"` |
 | `zoxide` | `eval "$(zoxide init zsh)"` |
 | `atuin` | atuin init zsh |

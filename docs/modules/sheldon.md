@@ -12,17 +12,23 @@ curated plugin set.
 
 ## Plugins
 
+Listed in load order:
+
 | Plugin | Purpose |
 |---|---|
-| `zsh-users/zsh-autosuggestions` | fish-like command suggestions |
-| `zsh-users/zsh-syntax-highlighting` | syntax coloring while typing |
-| `zsh-users/zsh-completions` | additional completion definitions (apply = fpath) |
+| `zsh-users/zsh-completions` | additional completion definitions (`apply = ["fpath"]`) |
+| `compinit` (inline) | initializes zsh completion system before `fzf-tab` |
 | `Aloxaf/fzf-tab` | fzf-powered tab completion |
 | `mattmc3/zsh-safe-rm` | trash instead of real `rm` |
+| `zsh-users/zsh-autosuggestions` | fish-like command suggestions |
+| `zsh-users/zsh-syntax-highlighting` | syntax coloring while typing (must load last) |
 
 ## Notes
 
 - sheldon is not in apt/dnf — installed via `cargo install sheldon --locked`
   on all platforms for consistency.
-- `zsh-completions` uses `--apply fpath` to avoid "insecure directories" warnings.
-- The managed `sheldon` block in `~/.zshrc` contains: `eval "$(sheldon source)"` + `autoload -Uz compinit && compinit`.
+- `zsh-completions` uses `apply = ["fpath"]` to avoid "insecure directories" warnings.
+- `compinit` runs inline inside `plugins.toml` (after `zsh-completions` and before
+  `fzf-tab`), so `fzf-tab` initializes after `compinit` and before widget-wrapping
+  plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`).
+- The managed `sheldon` block in `~/.zshrc` contains `eval "$(sheldon source)"`.
