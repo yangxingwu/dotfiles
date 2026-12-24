@@ -63,6 +63,10 @@ main() {
   core::summary "  if needed."
 
   core::print_summary "Uninstall"
+
+  if [[ ${#failed[@]} -gt 0 ]]; then
+    return 1
+  fi
 }
 
 main "$@"
