@@ -46,6 +46,10 @@ core::check_installed() {
 
 # core::version_ge <version> <minimum>
 # Returns 0 if version >= minimum. Uses sort -V (version sort).
+# Expects plain numeric versions (X.Y or X.Y.Z); callers must filter out
+# non-version strings (e.g. "unversioned") beforehand. Pre-release suffixes
+# (e.g. -rc1) are not handled because cargo install, go install @latest, and
+# distro package managers install stable numeric releases.
 core::version_ge() {
   [[ "$(printf '%s\n%s' "${1}" "${2}" | sort -V | head -1)" == "${2}" ]]
 }
