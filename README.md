@@ -172,12 +172,12 @@ before running if GitHub is slow.
 By default, `install.sh` shows concise progress:
 
 ```
-[INFO] ▶ [1/18] homebrew — Homebrew shell environment
+[INFO] ▶ [1/17] homebrew — Homebrew shell environment
 [INFO] ✓ homebrew
-[INFO] ▶ [6/18] git — Git configuration, delta, lazygit, SSH signing
+[INFO] ▶ [6/17] git — Git configuration, delta, lazygit, SSH signing
 [INFO] ✓ git (1s)
 ...
-[INFO] Install complete: 18 modules (120s). Log: /tmp/dotfiles-install-20260513.log
+[INFO] Install complete: 17 modules (120s). Log: /tmp/dotfiles-install-20260513.log
 ```
 
 - `--verbose` — shows full output from package managers, compilers, git clones

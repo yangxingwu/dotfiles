@@ -155,12 +155,12 @@ GitHub 访问不在处理范围内——若 GitHub 较慢，请在运行前设�
 默认情况下，`install.sh` 显示简洁进度:
 
 ```
-[INFO] ▶ [1/18] homebrew — Homebrew shell environment
+[INFO] ▶ [1/17] homebrew — Homebrew shell environment
 [INFO] ✓ homebrew
-[INFO] ▶ [6/18] git — Git configuration, delta, lazygit, SSH signing
+[INFO] ▶ [6/17] git — Git configuration, delta, lazygit, SSH signing
 [INFO] ✓ git (1s)
 ...
-[INFO] Install complete: 18 modules (120s). Log: /tmp/dotfiles-install-20260513.log
+[INFO] Install complete: 17 modules (120s). Log: /tmp/dotfiles-install-20260513.log
 ```
 
 - `--verbose` —— 显示包管理器、编译器、git clone 的完整输出
