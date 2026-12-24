@@ -31,4 +31,7 @@ Listed in load order:
 - `compinit` runs inline inside `plugins.toml` (after `zsh-completions` and before
   `fzf-tab`), so `fzf-tab` initializes after `compinit` and before widget-wrapping
   plugins (`zsh-autosuggestions`, `zsh-syntax-highlighting`).
+- `[plugins.fzf-tab]` sets `hooks.post = "zstyle ':fzf-tab:*' fzf-flags --color=16"`
+  because `fzf-tab` clears `FZF_DEFAULT_OPTS` by default; passing `--color=16`
+  keeps completion popups adaptive to light/dark terminal palettes.
 - The managed `sheldon` block in `~/.zshrc` contains `eval "$(sheldon source)"`.
