@@ -44,6 +44,19 @@ modules::list_modules() {
   local total=${#DOTFILES_MODULES[@]} installed=0
   local name platform ts disp
   local -a rows=()
+  local -A installed_at=()
+
+  # Load the status file once into an associative array instead of spawning
+  # awk per module. The -f guard uses `if` (not `&&`) so a missing status file
+  # cannot trip set -e.
+  if [[ -f "${_CORE_STATUS_FILE}" ]]; then
+    local mod mod_ts
+    while IFS=' ' read -r mod mod_ts || [[ -n "${mod}" ]]; do
+      if [[ -n "${mod}" && -n "${mod_ts}" ]]; then
+        installed_at[${mod}]="${mod_ts}"
+      fi
+    done <"${_CORE_STATUS_FILE}"
+  fi
 
   for name in "${DOTFILES_MODULES[@]}"; do
     platform="$(
@@ -52,14 +65,7 @@ modules::list_modules() {
       printf '%s' "${MODULE_PLATFORM:-?}"
     )"
 
-    # awk (not grep | awk): a not-installed module has no match, and grep would
-    # return 1 there — under the entrypoint's set -e + pipefail that aborts --list.
-    # awk matches to empty and exits 0. The -f guard uses `if` (not `&&`) so a
-    # missing status file also can't trip set -e.
-    ts=""
-    if [[ -f "${_CORE_STATUS_FILE}" ]]; then
-      ts="$(awk -v m="${name}" '$1 == m {print $2}' "${_CORE_STATUS_FILE}")"
-    fi
+    ts="${installed_at[${name}]:-}"
     if [[ -n "${ts}" ]]; then
       installed=$((installed + 1))
       disp="${ts/T/ }"  # ISO 'T' → space
