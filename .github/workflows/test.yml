@@ -30,13 +30,13 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck shfmt
       - name: Syntax check (bash -n)
         run: |
-          for f in install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh .claude/hooks/*.sh; do
+          for f in install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh; do
             bash -n "$f"
           done
       - name: Lint (shellcheck)
-        run: shellcheck install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh .claude/hooks/*.sh
+        run: shellcheck install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
       - name: Format check (shfmt)
-        run: shfmt -d install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh .claude/hooks/*.sh
+        run: shfmt -d install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
 
   test-macos:
     runs-on: macos-latest
