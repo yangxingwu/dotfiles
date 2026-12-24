@@ -65,6 +65,10 @@ main() {
   done
 
   core::print_summary
+
+  if [[ ${_CORE_MODULES_MISSING_DEPS} -gt 0 ]]; then
+    return 1
+  fi
 }
 
 main "$@"

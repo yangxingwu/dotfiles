@@ -477,6 +477,7 @@ core::run_module() {
       core::log ERROR "${name} requires: ${deps_list} — not installed: ${missing_list}"
       core::summary "  ${name}"
       core::summary "    ✗ skipped (missing deps: ${missing_list})"
+      _CORE_MODULES_MISSING_DEPS=$((_CORE_MODULES_MISSING_DEPS + 1))
       return 0
     fi
   fi
@@ -511,6 +512,7 @@ _CORE_SUMMARY=()
 
 # Module outcome tracking for final summary.
 _CORE_MODULES_OK=0
+_CORE_MODULES_MISSING_DEPS=0
 _CORE_INSTALL_START=""
 
 # core::summary <entry>
