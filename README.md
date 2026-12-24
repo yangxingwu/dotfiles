@@ -66,7 +66,7 @@ After bootstrap, run `./install.sh` to install modules.
 | `cli-tools` | all | rust | Modern CLI tools: bat, eza, rg, fd, jq, tldr (auto dark/light bat theme) |
 | `python` | all | — | Python 3, pip, venv, pipx, ~/.local/bin PATH |
 | `nodejs` | all | rust | Node.js runtime via fnm (Fast Node Manager) |
-| `fzf` | all | cli-tools | fzf fuzzy finder with fd/bat/eza integration (ANSI-16 colors) |
+| `fzf` | all | golang, cli-tools | fzf fuzzy finder with fd/bat/eza integration (ANSI-16 colors) |
 | `zoxide` | all | — | zoxide smarter cd command |
 | `sheldon` | all | rust | zsh plugin manager + curated plugins |
 | `atuin` | all | rust | Atuin shell history with fuzzy search |
@@ -101,8 +101,8 @@ installed, the dependent module is skipped with an error. This matters most with
 `--only`: pull in the dependencies too, e.g.
 
 ```bash
-# fzf needs cli-tools, which needs rust — install the whole chain
-./install.sh --only rust,cli-tools,fzf
+# fzf needs golang and cli-tools (which needs rust) — install the whole chain
+./install.sh --only rust,golang,cli-tools,fzf
 ```
 
 A full `./install.sh` always satisfies dependencies because it runs every module

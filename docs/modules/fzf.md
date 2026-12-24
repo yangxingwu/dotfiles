@@ -7,8 +7,8 @@ using ANSI 16-colour mode so it follows the terminal's light/dark theme.
 
 | Hook | Action |
 |---|---|
-| `install` | `core::pkg_install fzf`; write `~/.config/dotfiles/fzf.zsh` (fd source, bat/eza previews, `--color=16`, layout defaults, Ctrl+G widget) and a managed `fzf` block in `~/.zshrc` that sources it |
-| `uninstall` | remove `~/.config/dotfiles/fzf.zsh` and the `fzf` block from `~/.zshrc` (package is preserved) |
+| `install` | install fzf via `go install github.com/junegunn/fzf@latest` (enforcing >= 0.48.0); write `~/.config/dotfiles/fzf.zsh` (fd source, bat/eza previews, `--color=16`, layout defaults, Ctrl+G widget) and a managed `fzf` block in `~/.zshrc` that sources it |
+| `uninstall` | remove `~/.config/dotfiles/fzf.zsh` and the `fzf` block from `~/.zshrc` (fzf binary is preserved) |
 
 ## Configuration
 
@@ -34,6 +34,7 @@ Settings live in `~/.config/dotfiles/fzf.zsh`; the managed `fzf` block in
 
 ## Dependencies
 
+- `golang` module provides `go install` for building fzf (must run before fzf)
 - `cli-tools` module provides fd, bat, eza (must run before fzf)
 - `atuin` module handles Ctrl+R history search (runs after fzf)
 - No external theme repository — nothing to clone or update.
@@ -60,9 +61,11 @@ Settings live in `~/.config/dotfiles/fzf.zsh`; the managed `fzf` block in
   [fzf#4317](https://github.com/junegunn/fzf/issues/4317)), so `bat --theme=auto`
   cannot probe there and would stay dark. Standalone `bat` keeps its 24-bit
   Catppuccin themes.
-- On older distributions (Ubuntu 22.04 ships fzf 0.29.0) the border can look dim
-  under `--color=16`; upstream fixed this by defaulting borders to `dim`
-  ([fzf#4501](https://github.com/junegunn/fzf/issues/4501)).
+- Installed via `go install github.com/junegunn/fzf@latest` (version-gated at
+  0.48.0) instead of distro packages: Ubuntu 22.04 apt ships fzf 0.29.0, which
+  lacks embedded `fzf --zsh` shell integration and the `--color=16` dim-border
+  fix ([fzf#4501](https://github.com/junegunn/fzf/issues/4501)). Building via Go
+  gives all platforms a modern, self-contained binary.
 - Ctrl+R is explicitly disabled via `FZF_CTRL_R_COMMAND=""` to avoid conflict
   with atuin's superior history search.
 - Ctrl+G grep widget uses the "Interactive Ripgrep Launcher" pattern from

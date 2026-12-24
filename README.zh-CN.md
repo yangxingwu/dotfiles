@@ -63,7 +63,7 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 | `cli-tools` | all | rust | 现代 CLI 工具:bat、eza、rg、fd、jq、tldr（bat 亮/暗主题自动切换） |
 | `python` | all | — | Python 3、pip、venv、pipx、~/.local/bin 加入 PATH |
 | `nodejs` | all | rust | 经 fnm（Fast Node Manager）安装的 Node.js |
-| `fzf` | all | cli-tools | fzf 模糊查找，集成 fd/bat/eza（ANSI-16 配色） |
+| `fzf` | all | golang, cli-tools | fzf 模糊查找，集成 fd/bat/eza（ANSI-16 配色） |
 | `zoxide` | all | — | zoxide 智能 cd |
 | `sheldon` | all | rust | zsh 插件管理器 + 精选插件 |
 | `atuin` | all | rust | Atuin shell 历史记录（模糊搜索） |
@@ -88,8 +88,8 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 上表「依赖」列列出的是**安装时会检查的硬依赖**（通过每个模块的 `MODULE_DEPS`）。如果所需模块尚未安装，依赖它的模块会被跳过并报错。这一点在使用 `--only` 时尤其重要:记得把依赖一并带上，例如
 
 ```bash
-# fzf 需要 cli-tools，cli-tools 需要 rust —— 把整条链一起装
-./install.sh --only rust,cli-tools,fzf
+# fzf 需要 golang 和 cli-tools（cli-tools 需要 rust）—— 把整条链一起装
+./install.sh --only rust,golang,cli-tools,fzf
 ```
 
 完整运行 `./install.sh` 总能满足依赖，因为它按正确顺序运行每一个模块。
