@@ -34,7 +34,8 @@ _python::install_packages() {
 # Add ~/.local/bin to PATH (pip --user and pipx binaries).
 _python::configure_path() {
   local block_content
-  block_content=$(cat <<'EOF'
+  block_content=$(
+    cat <<'EOF'
 # Python: ~/.local/bin (pip --user and pipx binaries)
 case ":${PATH}:" in
   *:"${HOME}/.local/bin":*) ;;

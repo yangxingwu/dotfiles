@@ -111,7 +111,8 @@ install() {
 
   # Content written literally to .zshenv, expanded by zsh at load.
   local block_content
-  block_content=$(cat <<'EOF'
+  block_content=$(
+    cat <<'EOF'
 case ":${PATH}:" in
   *:/usr/local/go/bin:*) ;;
   *) export PATH="/usr/local/go/bin:${PATH}" ;;

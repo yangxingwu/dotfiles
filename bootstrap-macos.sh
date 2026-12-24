@@ -111,9 +111,9 @@ fi
 # ── 4. Locate brew prefix ────────────────────────────────────────────────
 
 if [ -x /opt/homebrew/bin/brew ]; then
-  BREW=/opt/homebrew/bin/brew  # Apple Silicon
+  BREW=/opt/homebrew/bin/brew # Apple Silicon
 elif [ -x /usr/local/bin/brew ]; then
-  BREW=/usr/local/bin/brew     # Intel
+  BREW=/usr/local/bin/brew # Intel
 else
   err "brew binary not found at /opt/homebrew/bin/brew or /usr/local/bin/brew"
   err "Re-run this script — Homebrew install may have been interrupted."

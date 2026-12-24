@@ -65,7 +65,8 @@ install() {
 
   # Persist for future shells.
   local block_content
-  block_content=$(cat <<'EOF'
+  block_content=$(
+    cat <<'EOF'
 [[ -f "${HOME}/.cargo/env" ]] && . "${HOME}/.cargo/env"
 EOF
   )

@@ -69,12 +69,14 @@ install() {
   # order isn't guaranteed, so a bare probe can run before cargo's PATH exists
   # and silently skip activation (breaking `fnm current`).
   local block_content
-  block_content=$(cat <<'EOF'
+  block_content=$(
+    cat <<'EOF'
 [[ -x "${HOME}/.cargo/bin/fnm" ]] && eval "$("${HOME}/.cargo/bin/fnm" env --use-on-cd)"
 EOF
   )
   if [[ "${_CORE_MIRROR_CN}" == "true" ]]; then
-    block_content=$(cat <<EOF
+    block_content=$(
+      cat <<EOF
 export FNM_NODE_DIST_MIRROR="https://npmmirror.com/mirrors/node/"
 ${block_content}
 EOF
