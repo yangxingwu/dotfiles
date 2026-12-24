@@ -50,6 +50,14 @@ main() {
 
   core::log INFO "Platform: ${DOTFILES_OS} | Package manager: ${DOTFILES_PKG_MANAGER}"
 
+  # Ensure tools installed by earlier runs (cargo, go, fnm, etc.) are on PATH.
+  # In a normal zsh shell .zshenv is sourced automatically; here we source it
+  # explicitly because install.sh may run from bash or a non-login process
+  # (e.g. `./install.sh --only fzf` in CI or scripts) where .zshenv was never
+  # loaded.
+  # shellcheck source=/dev/null
+  [[ -f "${HOME}/.zshenv" ]] && source "${HOME}/.zshenv"
+
   local total=${#DOTFILES_SELECTED_MODULES[@]} i=0 name
   for name in "${DOTFILES_SELECTED_MODULES[@]}"; do
     i=$((i + 1))
