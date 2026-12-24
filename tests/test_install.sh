@@ -204,6 +204,8 @@ assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "ControlPersist 1
 assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentityFile ~/.ssh/id_ed25519"
 assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentitiesOnly yes"
 assert_file_contains "${HOME}/.ssh/config" "Include config.d/dotfiles-defaults"
+assert_file_exists "${HOME}/.config/dotfiles/ssh-agent.sh"
+assert_file_contains "${HOME}/.config/dotfiles/ssh-agent.sh" "ssh-agent -a"
 assert_file_exists "${HOME}/.config/dotfiles/ssh-wrapper.sh"
 assert_file_contains "${HOME}/.zshrc" "BEGIN dotfiles:ssh"
 assert_command sshpass
@@ -346,6 +348,7 @@ assert_command ast-grep
 
 # SSH module uninstall — wrapper removed, user data retained
 assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:ssh"
+assert_file_missing "${HOME}/.config/dotfiles/ssh-agent.sh"
 assert_file_missing "${HOME}/.config/dotfiles/ssh-wrapper.sh"
 assert_file_missing "${HOME}/.ssh/config.d/dotfiles-defaults"
 assert_file_not_contains "${HOME}/.ssh/config" "Include config.d/dotfiles-defaults"

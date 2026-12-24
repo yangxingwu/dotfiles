@@ -142,7 +142,8 @@ _ssh::ensure_agent() {
   cat >"${agent_file}" <<'AGENT'
 # ssh-agent.sh — ensure ssh-agent has the default key loaded on login.
 #
-# Linux: starts a new agent when SSH_AUTH_SOCK is unset (first login).
+# Linux: reuses a single persistent agent socket across shells instead of
+#        spawning a new ssh-agent daemon on every login.
 # macOS: launchd provides the agent socket; only the key-add is needed.
 # In both cases, silently skips if the key file is missing or already loaded.
 
@@ -150,9 +151,18 @@ if [[ ! -f "${HOME}/.ssh/id_ed25519" ]]; then
   return 0
 fi
 
-# Linux: start agent if no socket exists.
-if [[ -z "${SSH_AUTH_SOCK:-}" ]]; then
-  eval "$(ssh-agent -s)" >/dev/null 2>&1
+# Linux: connect to a fixed user-private socket when no live socket is set.
+if [[ -z "${SSH_AUTH_SOCK:-}" || ! -S "${SSH_AUTH_SOCK}" ]]; then
+  if [[ -n "${XDG_RUNTIME_DIR:-}" && -d "${XDG_RUNTIME_DIR}" ]]; then
+    export SSH_AUTH_SOCK="${XDG_RUNTIME_DIR}/ssh-agent.sock"
+  else
+    export SSH_AUTH_SOCK="${HOME}/.ssh/ssh-agent.sock"
+  fi
+  # ssh-add -l exits 0 (keys loaded), 1 (agent alive, no keys), or 2 (unreachable).
+  if [[ ! -S "${SSH_AUTH_SOCK}" ]] || { ssh-add -l >/dev/null 2>&1; [[ $? -eq 2 ]]; }; then
+    rm -f "${SSH_AUTH_SOCK}"
+    ssh-agent -a "${SSH_AUTH_SOCK}" >/dev/null 2>&1
+  fi
 fi
 
 # Add key only if not already loaded (avoids passphrase prompt on every shell).
@@ -166,10 +176,8 @@ AGENT
 
   # Ensure key is loaded now (so subsequent modules can use SSH).
   if [[ -f "${key_file}" ]] && ! ssh-add -l 2>/dev/null | grep -q id_ed25519; then
-    if [[ -z "${SSH_AUTH_SOCK:-}" ]]; then
-      eval "$(ssh-agent -s)" >/dev/null 2>&1
-    fi
-    ssh-add "${key_file}" 2>/dev/null
+    # shellcheck source=/dev/null
+    source "${agent_file}"
     core::log INFO "Loaded SSH key into agent for this install session"
     core::summary "    ✓ ssh key loaded into agent (install session)"
   fi
