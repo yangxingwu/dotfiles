@@ -6,7 +6,7 @@ Modern CLI replacements installed via cargo (Rust tools) and package manager (jq
 
 | Hook | Action |
 |---|---|
-| `install` | install bat, eza, ripgrep, fd-find, tealdeer via cargo; install jq via pkg manager; write bat config (dark/light catppuccin themes, enforcing bat >= 0.25.0); update tealdeer page cache |
+| `install` | install bat, eza, ripgrep, fd-find, tealdeer, ast-grep via cargo; install jq via pkg manager; write bat config (dark/light catppuccin themes, enforcing bat >= 0.25.0); update tealdeer page cache |
 | `uninstall` | remove bat config file (binaries are preserved) |
 
 ## Installed tools
@@ -19,6 +19,7 @@ Modern CLI replacements installed via cargo (Rust tools) and package manager (jq
 | fd-find | `fd` | find | Rust |
 | jq | `jq` | — (JSON processor) | C |
 | tealdeer | `tldr` | man (concise examples) | Rust |
+| ast-grep | `ast-grep` | — (AST structural search/replace) | Rust |
 
 ## Configuration
 

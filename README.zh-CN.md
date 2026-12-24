@@ -60,7 +60,7 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 | `rust` | all | — | 经 rustup 安装的 Rust 工具链 |
 | `golang` | all | — | 来自 go.dev 的 Go 工具链（含 sha256 校验） |
 | `git` | all | ssh, rust, golang | Git 配置、delta、lazygit、SSH 签名、全局 gitignore |
-| `cli-tools` | all | rust | 现代 CLI 工具:bat、eza、rg、fd、jq、tldr（bat 亮/暗主题自动切换） |
+| `cli-tools` | all | rust | 现代 CLI 工具:bat、eza、rg、fd、jq、tldr、ast-grep（bat 亮/暗主题自动切换） |
 | `python` | all | — | Python 3、pip、venv、pipx、~/.local/bin 加入 PATH |
 | `nodejs` | all | rust | 经 fnm（Fast Node Manager）安装的 Node.js |
 | `fzf` | all | golang, cli-tools | fzf 模糊查找，集成 fd/bat/eza（ANSI-16 配色） |

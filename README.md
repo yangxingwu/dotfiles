@@ -63,7 +63,7 @@ After bootstrap, run `./install.sh` to install modules.
 | `rust` | all | — | Rust toolchain via rustup |
 | `golang` | all | — | Go toolchain from go.dev (sha256-verified) |
 | `git` | all | ssh, rust, golang | Git config, delta, lazygit, SSH signing, global gitignore |
-| `cli-tools` | all | rust | Modern CLI tools: bat, eza, rg, fd, jq, tldr (auto dark/light bat theme) |
+| `cli-tools` | all | rust | Modern CLI tools: bat, eza, rg, fd, jq, tldr, ast-grep (auto dark/light bat theme) |
 | `python` | all | — | Python 3, pip, venv, pipx, ~/.local/bin PATH |
 | `nodejs` | all | rust | Node.js runtime via fnm (Fast Node Manager) |
 | `fzf` | all | golang, cli-tools | fzf fuzzy finder with fd/bat/eza integration (ANSI-16 colors) |
