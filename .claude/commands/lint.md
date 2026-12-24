@@ -1,7 +1,7 @@
 Run shellcheck on all shell scripts in this project and report results.
 
 ```bash
-shellcheck lib/*.sh modules/*.sh install.sh uninstall.sh .claude/hooks/*.sh
+shellcheck install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh .claude/hooks/*.sh
 ```
 
 If shellcheck reports issues, list each one and describe what needs fixing. If all pass,
