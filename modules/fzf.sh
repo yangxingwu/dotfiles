@@ -4,7 +4,7 @@
 #
 # Configures:
 #   - fzf binary installation
-#   - Catppuccin Mocha theme (cloned from https://github.com/catppuccin/fzf)
+#   - ANSI 16-color mode (--color=16, upstream Default16, inherits terminal palette)
 #   - fd as default search source (respects .gitignore)
 #   - bat as file preview for Ctrl+T
 #   - eza as directory preview for Alt+C
@@ -21,22 +21,7 @@ MODULE_DESC="fzf fuzzy finder with fd/bat/eza integration"
 MODULE_PLATFORM="all"
 MODULE_DEPS=("cli-tools")
 
-_FZF_THEME_REPO="https://github.com/catppuccin/fzf.git"
-_FZF_THEME_DIR="${HOME}/.local/share/fzf/catppuccin"
 _FZF_INIT_SCRIPT="${DOTFILES_CONFIG_DIR}/fzf.zsh"
-
-# Clone or update catppuccin/fzf theme repository.
-# catppuccin/fzf publishes no release tags, so we track main (theme drift is
-# low-risk — colours only) but shallow-clone (--depth 1) to minimise download.
-_fzf::clone_theme() {
-  if [[ -d "${_FZF_THEME_DIR}" ]]; then
-    core::run_cmd "Updating fzf catppuccin theme" git -C "${_FZF_THEME_DIR}" pull --quiet || return 1
-  else
-    mkdir -p "$(dirname "${_FZF_THEME_DIR}")"
-    core::run_cmd "Cloning fzf catppuccin theme" git clone --quiet --depth 1 "${_FZF_THEME_REPO}" "${_FZF_THEME_DIR}" || return 1
-  fi
-  core::summary "    ✓ catppuccin theme → ~/.local/share/fzf/catppuccin"
-}
 
 # Write fzf configuration to ~/.config/dotfiles/fzf.zsh and source from .zshrc.
 _fzf::write_config() {
@@ -45,20 +30,23 @@ _fzf::write_config() {
 # fzf.zsh — fzf configuration managed by dotfiles
 # See: https://github.com/junegunn/fzf#environment-variables
 
-# Catppuccin Mocha theme
-# Source: https://github.com/catppuccin/fzf/blob/main/themes/catppuccin-fzf-mocha.sh
-[[ -f "${HOME}/.local/share/fzf/catppuccin/themes/catppuccin-fzf-mocha.sh" ]] && \
-  source "${HOME}/.local/share/fzf/catppuccin/themes/catppuccin-fzf-mocha.sh"
-
-# Layout and behavior defaults
-export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS} --height=60% --layout=reverse --border --info=inline"
+# Layout and behavior defaults.
+# --color=16 is not redundant: fzf defaults to its own dark scheme on a
+# 256-color terminal. Asking for ANSI 0-15 instead lets the terminal's palette
+# decide the pixels, which follows light/dark changes with no probing, works
+# over SSH, and repaints output already in the scrollback.
+export FZF_DEFAULT_OPTS="${FZF_DEFAULT_OPTS} --color=16 --height=60% --layout=reverse --border --info=inline"
 
 # Use fd as default source (respects .gitignore, fast, hidden files included)
 export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
 
 # Ctrl+T: file picker with bat preview
 export FZF_CTRL_T_COMMAND='fd --type f --hidden --follow --exclude .git'
-export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range :300 {}' --select-1 --exit-0"
+# --theme=ansi: fzf owns /dev/tty and does not tell preview subprocesses whether
+# the terminal is light or dark, so bat cannot probe here (sharkdp/bat#3433,
+# junegunn/fzf#4317). Inheriting the terminal's ANSI palette keeps previews
+# readable in both modes. Standalone bat still uses 24-bit Catppuccin.
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always --theme=ansi --style=numbers --line-range :300 {}' --select-1 --exit-0"
 
 # Ctrl+R: disabled — atuin handles history search (runs after fzf in module order)
 export FZF_CTRL_R_COMMAND=""
@@ -91,7 +79,7 @@ fzf-grep-widget() {
         --bind "start:reload:${RG_PREFIX} {q} || true" \
         --bind "change:reload:sleep 0.1; ${RG_PREFIX} {q} || true" \
         --delimiter : \
-        --preview 'bat --color=always {1} --highlight-line {2}' \
+        --preview 'bat --color=always --theme=ansi {1} --highlight-line {2}' \
         --preview-window 'up,60%,border-bottom,+{2}+3/3,~3' \
         --bind 'enter:become(echo {1} {2})'
   )"
@@ -119,7 +107,6 @@ FZF_CONFIG
 
 install() {
   core::pkg_install fzf || return 1
-  _fzf::clone_theme || return 1
   _fzf::write_config || return 1
 }
 
@@ -130,8 +117,4 @@ uninstall() {
   rm -f "${_FZF_INIT_SCRIPT}"
   core::log INFO "Removed ${_FZF_INIT_SCRIPT}"
   core::summary "    ✓ removed ~/.config/dotfiles/fzf.zsh"
-
-  rm -rf "${_FZF_THEME_DIR}"
-  core::log INFO "Removed catppuccin theme: ${_FZF_THEME_DIR}"
-  core::summary "    ✓ removed catppuccin theme clone"
 }

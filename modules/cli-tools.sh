@@ -31,7 +31,11 @@ MODULE_DESC="Modern CLI replacements (bat, eza, rg, fd, jq, tldr)"
 MODULE_PLATFORM="all"
 MODULE_DEPS=("rust")
 
-_CLI_BAT_THEME="Catppuccin Mocha"
+# Minimum bat version that understands --theme-dark / --theme-light. Older bat
+# rejects them as unknown config options, breaking every bat invocation.
+_CLI_BAT_MIN_VERSION="0.25.0"
+_CLI_BAT_THEME_DARK="Catppuccin Mocha"
+_CLI_BAT_THEME_LIGHT="Catppuccin Latte"
 # Parallel arrays: crate name → binary name. Used by install (cargo install)
 # and uninstall (retained-binaries notice).
 _CLI_CARGO_CRATES=("bat" "eza" "ripgrep" "fd-find" "tealdeer" "ast-grep")
@@ -39,11 +43,35 @@ _CLI_CARGO_BINARIES=("bat" "eza" "rg" "fd" "tldr" "ast-grep")
 # Tools installed via package manager (not cargo).
 _CLI_PKG_TOOLS=("jq")
 
+# Install bat, upgrading it when the installed version predates the
+# --theme-dark / --theme-light options written by _cli::configure_bat.
+_cli::install_bat() {
+  local bat_version=""
+  if core::check_installed bat; then
+    bat_version="$(bat --version | awk '{print $2}')"
+  fi
+
+  if [[ -n "${bat_version}" ]] && core::version_ge "${bat_version}" "${_CLI_BAT_MIN_VERSION}"; then
+    core::log INFO "Already installed: bat (${bat_version})"
+    core::summary "    ✓ bat already installed"
+  else
+    core::run_cmd "Installing bat" cargo install --locked bat || return 1
+    core::summary "    ✓ bat installed via cargo"
+  fi
+}
+
 # Install Rust-based CLI tools via cargo.
 _cli::install_cargo_tools() {
   local i
 
   for i in "${!_CLI_CARGO_CRATES[@]}"; do
+    # bat needs a version gate rather than a plain presence check: a bat older
+    # than _CLI_BAT_MIN_VERSION rejects the options _cli::configure_bat writes.
+    if [[ "${_CLI_CARGO_BINARIES[${i}]}" == "bat" ]]; then
+      _cli::install_bat || return 1
+      continue
+    fi
+
     if core::check_installed "${_CLI_CARGO_BINARIES[${i}]}"; then
       core::log INFO "Already installed: ${_CLI_CARGO_BINARIES[${i}]}"
       core::summary "    ✓ ${_CLI_CARGO_BINARIES[${i}]} already installed"
@@ -59,16 +87,21 @@ _cli::install_pkg_tools() {
   core::pkg_install "${_CLI_PKG_TOOLS[@]}" || return 1
 }
 
-# Write bat config file with catppuccin-mocha theme (built-in since bat 0.25+).
+# Write bat config with dark/light catppuccin themes (both built-in since 0.25+).
+# Deliberately omits --theme so bat's default "auto" stays in effect: it probes
+# the terminal's background via OSC 11, which reaches the local terminal even
+# over SSH and so follows the appearance of the machine the user is looking at.
 _cli::configure_bat() {
   local config_dir
   config_dir="$(bat --config-dir)"
   local config_file="${config_dir}/config"
 
   mkdir -p "${config_dir}"
-  printf '%s\n' "--theme=\"${_CLI_BAT_THEME}\"" >"${config_file}"
+  printf '%s\n' \
+    "--theme-dark=\"${_CLI_BAT_THEME_DARK}\"" \
+    "--theme-light=\"${_CLI_BAT_THEME_LIGHT}\"" >"${config_file}"
   core::log INFO "Wrote bat config: ${config_file}"
-  core::summary "    ✓ bat config → ${config_file} (${_CLI_BAT_THEME})"
+  core::summary "    ✓ bat config → ${config_file} (auto: ${_CLI_BAT_THEME_DARK} / ${_CLI_BAT_THEME_LIGHT})"
 }
 
 # Populate tealdeer page cache for offline usage.

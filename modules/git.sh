@@ -9,7 +9,7 @@
 #   - SSH commit signing (reuses key from ssh module)
 #   - Global gitignore (~/.config/git/ignore)
 #   - Modern workflow defaults (rebase, autostash, histogram diff, etc.)
-#   - lazygit catppuccin-mocha theme via --use-config-file merge
+#   - lazygit config (Nerd Font icons, delta diff renderer)
 #
 # shellcheck disable=SC2034  # module interface vars are read by the installer when sourced
 set -euo pipefail
@@ -21,10 +21,12 @@ MODULE_PLATFORM="all"
 MODULE_DEPS=("ssh" "rust" "golang")
 
 _GIT_GLOBAL_IGNORE="${HOME}/.config/git/ignore"
-_GIT_LAZYGIT_CONFIG="${HOME}/.config/lazygit/config.yml"
-_GIT_LAZYGIT_THEME_REPO="https://github.com/catppuccin/lazygit.git"
-_GIT_LAZYGIT_THEME_DIR="${HOME}/.local/share/lazygit/catppuccin"
-_GIT_LAZYGIT_THEME_FILE="${_GIT_LAZYGIT_THEME_DIR}/themes-mergable/mocha/blue.yml"
+# Minimum delta version supporting [delta "dark"] / [delta "light"] sections.
+# 0.20.0 is also where delta gained the OSC1717 support lazygit's in-view hunk
+# staging relies on, so this floor covers both.
+_GIT_DELTA_MIN_VERSION="0.24.0"
+# Minimum lazygit version supporting gui.colorScheme and git.diffRenderers.
+_GIT_LAZYGIT_MIN_VERSION="0.66.0"
 
 # Set git user identity.
 # Configure git identity from existing config or interactive prompt.
@@ -64,18 +66,37 @@ _git::configure_identity() {
   core::summary "    ✓ identity: ${name} <${email}>"
 }
 
-# Install delta (diff pager) and lazygit (git TUI).
+# Install delta (diff pager) and lazygit (git TUI), both version-gated.
+# A plain presence check is not enough: delta below _GIT_DELTA_MIN_VERSION
+# silently ignores the [delta "dark"] / [delta "light"] sections, and lazygit
+# below _GIT_LAZYGIT_MIN_VERSION silently ignores every key in the config
+# written here (it skips unknown YAML fields rather than erroring).
 _git::install_tools() {
+  local delta_version=""
   if core::check_installed delta; then
-    core::log INFO "Already installed: delta"
+    delta_version="$(delta --version | awk '{print $2}')"
+  fi
+
+  if [[ -n "${delta_version}" ]] && core::version_ge "${delta_version}" "${_GIT_DELTA_MIN_VERSION}"; then
+    core::log INFO "Already installed: delta (${delta_version})"
     core::summary "    ✓ delta already installed"
   else
     core::run_cmd "Installing git-delta" cargo install --locked git-delta || return 1
     core::summary "    ✓ delta installed via cargo"
   fi
 
+  local lazygit_version=""
   if core::check_installed lazygit; then
-    core::log INFO "Already installed: lazygit"
+    # lazygit --version prints comma-separated fields and ends with git's own
+    # version, e.g. "commit=, build source=Homebrew, version=0.68.0, os=darwin,
+    # arch=arm64, git version=2.39.5". Split on commas and match the version
+    # field exactly, so "git version=" cannot be picked up instead. A source
+    # build without ldflags reports "unversioned" and yields an empty string.
+    lazygit_version="$(lazygit --version | tr ',' '\n' | sed -nE 's/^ *version=v?([0-9.]+)$/\1/p')"
+  fi
+
+  if [[ -n "${lazygit_version}" ]] && core::version_ge "${lazygit_version}" "${_GIT_LAZYGIT_MIN_VERSION}"; then
+    core::log INFO "Already installed: lazygit (${lazygit_version})"
     core::summary "    ✓ lazygit already installed"
   else
     core::run_cmd "Installing lazygit" go install github.com/jesseduffield/lazygit@latest || return 1
@@ -83,60 +104,33 @@ _git::install_tools() {
   fi
 }
 
-# Resolve the latest catppuccin/lazygit release tag (highest semver).
-# Tracks releases rather than main, so the theme never picks up unreleased
-# mid-branch commits. sort -V matches the version ordering core::version_ge uses.
-_git::latest_theme_tag() {
-  git ls-remote --tags --refs "${_GIT_LAZYGIT_THEME_REPO}" |
-    awk -F/ '{print $NF}' | sort -V | tail -1
-}
-
-# Clone catppuccin theme repo, write lazygit config, and set up shell alias.
+# Write minimal lazygit config: Nerd Font icons plus a delta diff renderer that
+# follows the terminal's background. No theme overrides at all — lazygit >= 0.66
+# picks its own dark/light colors from OSC 11 and DEC Mode 2031. Asking lazygit
+# for its own config dir keeps this right on both platforms (macOS defaults to
+# ~/Library/Application Support/lazygit, Linux to ~/.config/lazygit) and makes
+# the config apply however lazygit is launched, including from Neovim.
 _git::configure_lazygit() {
-  # Pin the catppuccin/lazygit theme to the latest release tag (shallow clone).
-  # Tracking a tag avoids main-branch drift; resolving "latest" each run keeps
-  # updates automatic without a hardcoded version.
-  local ref
-  ref="$(_git::latest_theme_tag)"
-  if [[ -z "${ref}" ]]; then
-    core::log ERROR "Could not resolve latest catppuccin/lazygit release tag"
-    return 1
-  fi
+  local config_dir
+  config_dir="$(lazygit --print-config-dir)"
+  local config_file="${config_dir}/config.yml"
 
-  if [[ -d "${_GIT_LAZYGIT_THEME_DIR}/.git" ]]; then
-    # Already at the latest tag — nothing to do (describe fails → re-align below).
-    if [[ "$(git -C "${_GIT_LAZYGIT_THEME_DIR}" describe --tags --exact-match 2>/dev/null)" == "${ref}" ]]; then
-      core::log INFO "lazygit catppuccin theme already at ${ref}"
-    else
-      core::run_cmd "Updating lazygit catppuccin theme to ${ref}" \
-        git -C "${_GIT_LAZYGIT_THEME_DIR}" fetch --quiet --depth 1 origin tag "${ref}" || return 1
-      core::run_cmd "Checking out lazygit catppuccin theme ${ref}" \
-        git -C "${_GIT_LAZYGIT_THEME_DIR}" checkout --quiet "${ref}" || return 1
-    fi
-  else
-    mkdir -p "$(dirname "${_GIT_LAZYGIT_THEME_DIR}")"
-    core::run_cmd "Cloning lazygit catppuccin theme ${ref}" \
-      git clone --quiet --depth 1 --branch "${ref}" "${_GIT_LAZYGIT_THEME_REPO}" "${_GIT_LAZYGIT_THEME_DIR}" || return 1
-  fi
-  core::summary "    ✓ catppuccin theme → ~/.local/share/lazygit/catppuccin (${ref})"
-
-  # Write minimal lazygit config (theme is merged via --use-config-file).
-  mkdir -p "$(dirname "${_GIT_LAZYGIT_CONFIG}")"
-  cat >"${_GIT_LAZYGIT_CONFIG}" <<'YAML'
+  mkdir -p "${config_dir}"
+  cat >"${config_file}" <<'YAML'
 gui:
   # Use Nerd Font v3 icons in lazygit UI (pairs with Hack Nerd Font installed by font module)
   nerdFontsVersion: "3"
+  # Already lazygit's default: detect the terminal's dark/light background.
+  # Stated here as documentation, not because anything depends on it.
+  colorScheme: auto
+git:
+  # Verbatim from lazygit's docs/Custom_DiffRenderers.md. --{{colorScheme}}
+  # expands to --dark or --light so delta matches the terminal.
+  diffRenderers:
+    - command: delta --{{colorScheme}} --paging=never
 YAML
-  core::log INFO "Wrote lazygit config: ${_GIT_LAZYGIT_CONFIG}"
-  core::summary "    ✓ config → ~/.config/lazygit/config.yml"
-
-  # Shell alias to merge catppuccin theme at launch.
-  # shellcheck disable=SC2016
-  core::ensure_block "${HOME}/.zshrc" "lazygit" \
-    '# Merge catppuccin mocha theme at launch via --use-config-file.
-# See: https://github.com/catppuccin/lazygit#usage
-alias lazygit='\''lazygit --use-config-file="$HOME/.config/lazygit/config.yml,$HOME/.local/share/lazygit/catppuccin/themes-mergable/mocha/blue.yml"'\'''
-  core::summary "    ✓ config → ~/.zshrc (lazygit alias with catppuccin theme)"
+  core::log INFO "Wrote lazygit config: ${config_file}"
+  core::summary "    ✓ config → ${config_file} (colorScheme=auto + delta diffRenderer)"
 }
 
 # Write global gitignore for common OS/editor artifacts.
@@ -215,12 +209,13 @@ _git::configure_workflow() {
   git config --global interactive.diffFilter "delta --color-only"
   # Enable n/N navigation between diff hunks in delta
   git config --global delta.navigate true
-  # Tell delta we use a dark terminal background (affects syntax theme selection)
-  git config --global delta.dark true
   # Show line numbers with colored +/- markers in the gutter
   git config --global delta.line-numbers true
-  # Consistent catppuccin-mocha syntax theme (shared with bat via built-in themes)
-  git config --global delta.syntax-theme "Catppuccin Mocha"
+  # Per-mode syntax themes (delta >= 0.24.0). delta.dark is deliberately unset:
+  # setting it would pin the mode and disable the terminal probe that makes this
+  # follow the local appearance, including over SSH.
+  git config --global delta.dark.syntax-theme "Catppuccin Mocha"
+  git config --global delta.light.syntax-theme "Catppuccin Latte"
 
   # -- Version-gated features --
   local git_version
@@ -380,6 +375,10 @@ uninstall() {
   git config --global --unset core.pager 2>/dev/null || true
   git config --global --unset interactive.diffFilter 2>/dev/null || true
   git config --global --remove-section delta 2>/dev/null || true
+  # --remove-section delta does not touch the [delta "dark"] / [delta "light"]
+  # subsections, so remove those explicitly.
+  git config --global --remove-section delta.dark 2>/dev/null || true
+  git config --global --remove-section delta.light 2>/dev/null || true
 
   # Signing
   git config --global --unset commit.gpgsign 2>/dev/null || true
@@ -397,16 +396,20 @@ uninstall() {
   # GitHub SSH insteadOf
   git config --global --unset url."git@github.com:".insteadOf 2>/dev/null || true
 
-  # Lazygit config, theme, and alias
-  rm -f "${_GIT_LAZYGIT_CONFIG}"
-  rm -rf "${_GIT_LAZYGIT_THEME_DIR}"
-  core::remove_block "${HOME}/.zshrc" "lazygit"
+  # Lazygit config. uninstall() may not assume DOTFILES_PKG_MANAGER, but it may
+  # use DOTFILES_OS — needed here only if lazygit itself is already gone.
+  local lazygit_dir
+  lazygit_dir="$(lazygit --print-config-dir 2>/dev/null)" || {
+    case "${DOTFILES_OS}" in
+    mac) lazygit_dir="${HOME}/Library/Application Support/lazygit" ;;
+    *) lazygit_dir="${HOME}/.config/lazygit" ;;
+    esac
+  }
+  rm -f "${lazygit_dir}/config.yml"
 
-  core::log INFO "Removed git config, lazygit config/theme, global gitignore"
+  core::log INFO "Removed git config, lazygit config, global gitignore"
   core::summary "    ✓ removed git config entries"
-  core::summary "    ✓ removed ~/.config/lazygit/config.yml"
-  core::summary "    ✓ removed ~/.local/share/lazygit/catppuccin"
-  core::summary "    ✓ removed lazygit alias from ~/.zshrc"
+  core::summary "    ✓ removed ${lazygit_dir}/config.yml"
   core::summary "    ✓ removed ~/.config/git/ignore"
 
   # Binaries intentionally NOT removed: delta, lazygit

@@ -43,11 +43,11 @@ assert_command() {
 }
 
 assert_file_contains() {
-  assert "file ${1} contains '${2}'" grep -q "${2}" "${1}"
+  assert "file ${1} contains '${2}'" grep -q -- "${2}" "${1}"
 }
 
 assert_file_not_contains() {
-  if grep -q "${2}" "${1}"; then
+  if grep -q -- "${2}" "${1}"; then
     printf '  ✗ file %s still contains %s\n' "${1}" "${2}"
     FAILURES=$((FAILURES + 1))
   else
@@ -89,7 +89,7 @@ printf '\n══ Phase 1b: Running install.sh again (idempotency check) ══\n
 printf '  ✓ install.sh second run completed without error\n'
 
 # Verify no duplicate managed blocks in .zshrc
-for block_id in fzf zoxide sheldon atuin starship ssh lazygit; do
+for block_id in fzf zoxide sheldon atuin starship ssh; do
   count="$(grep -c "BEGIN dotfiles:${block_id}" "${HOME}/.zshrc" 2>/dev/null)" || count=0
   if [[ "${count}" -gt 1 ]]; then
     printf '  ✗ duplicate block: %s (count: %s)\n' "${block_id}" "${count}"
@@ -118,10 +118,11 @@ assert_command git
 assert_command zsh
 assert_command nvim
 assert_command fzf
-assert_dir_exists "${HOME}/.local/share/fzf/catppuccin"
 assert_file_exists "${HOME}/.config/dotfiles/fzf.zsh"
 assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "FZF_DEFAULT_COMMAND"
-assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "catppuccin-fzf-mocha"
+assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "--color=16"
+assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "bat --color=always --theme=ansi --style=numbers"
+assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "bat --color=always --theme=ansi {1} --highlight-line {2}"
 assert_command zoxide
 assert_command cargo
 assert_command rustup
@@ -136,7 +137,10 @@ assert_command fd
 assert_command jq
 assert_command tldr
 assert_file_exists "${HOME}/.config/bat/config"
-assert_file_contains "${HOME}/.config/bat/config" "Catppuccin Mocha"
+assert_file_contains "${HOME}/.config/bat/config" '--theme-dark="Catppuccin Mocha"'
+assert_file_contains "${HOME}/.config/bat/config" '--theme-light="Catppuccin Latte"'
+# No bare --theme= line: bat's default "auto" must stay in effect.
+assert_file_not_contains "${HOME}/.config/bat/config" "^--theme="
 
 # python module
 assert_command python3
@@ -162,13 +166,19 @@ assert_file_contains "${HOME}/.gitconfig" "Test User"
 # git module — tools and config
 assert_command delta
 assert_command lazygit
-assert_file_exists "${HOME}/.config/lazygit/config.yml"
-assert_file_contains "${HOME}/.config/lazygit/config.yml" "nerdFontsVersion"
-assert_dir_exists "${HOME}/.local/share/lazygit/catppuccin"
-assert_file_contains "${HOME}/.zshrc" "BEGIN dotfiles:lazygit"
+lazygit_config="$(lazygit --print-config-dir)/config.yml"
+assert_file_exists "${lazygit_config}"
+assert_file_contains "${lazygit_config}" "nerdFontsVersion"
+assert_file_contains "${lazygit_config}" "colorScheme: auto"
+assert_file_contains "${lazygit_config}" "diffRenderers:"
+assert_file_contains "${lazygit_config}" "delta --{{colorScheme}}"
 assert_file_exists "${HOME}/.config/git/ignore"
 assert_file_contains "${HOME}/.config/git/ignore" ".DS_Store"
 assert "git core.pager is delta" test "$(git config --global core.pager)" = "delta"
+assert "git delta.dark.syntax-theme is Catppuccin Mocha" test "$(git config --global delta.dark.syntax-theme)" = "Catppuccin Mocha"
+assert "git delta.light.syntax-theme is Catppuccin Latte" test "$(git config --global delta.light.syntax-theme)" = "Catppuccin Latte"
+# delta.dark must stay unset, otherwise delta skips the terminal probe.
+assert "git delta.dark is unset" test -z "$(git config --global delta.dark 2>/dev/null || true)"
 assert "git pull.rebase is true" test "$(git config --global pull.rebase)" = "true"
 assert "git commit.gpgsign is true" test "$(git config --global commit.gpgsign)" = "true"
 assert "git gpg.format is ssh" test "$(git config --global gpg.format)" = "ssh"
@@ -201,10 +211,11 @@ assert_command gh
 if [[ "${OS}" == "mac" ]]; then
   assert_file_exists "${HOME}/.config/ghostty/config"
   assert_file_contains "${HOME}/.config/ghostty/config" "Hack Nerd Font Mono"
+  assert_file_contains "${HOME}/.config/ghostty/config" "theme = light:Catppuccin Latte,dark:Catppuccin Mocha"
 fi
 
-# Starship config
-assert_file_exists "${HOME}/.config/starship.toml"
+# Starship (zero-config upstream defaults — must not create starship.toml)
+assert_file_missing "${HOME}/.config/starship.toml"
 
 # Nvim config (cloned repo)
 assert_dir_exists "${HOME}/.config/nvim/.git"
@@ -269,12 +280,10 @@ printf '\n══ Phase 4: Verifying uninstall ══\n'
 if [[ "${OS}" == "mac" ]]; then
   assert_file_missing "${HOME}/.config/ghostty/config"
 fi
-assert_file_missing "${HOME}/.config/starship.toml"
 assert_dir_missing "${HOME}/.config/nvim"
 
 # Managed blocks removed from ~/.zshrc
 assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:fzf"
-assert_dir_missing "${HOME}/.local/share/fzf/catppuccin"
 assert_file_missing "${HOME}/.config/dotfiles/fzf.zsh"
 assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:zoxide"
 assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:sheldon"
@@ -294,9 +303,11 @@ fi
 
 # Git config entries removed (identity preserved — user data)
 assert_file_not_contains "${HOME}/.gitconfig" "defaultBranch"
-assert_file_missing "${HOME}/.config/lazygit/config.yml"
-assert_dir_missing "${HOME}/.local/share/lazygit/catppuccin"
-assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:lazygit"
+assert "git delta.dark.syntax-theme unset" test -z "$(git config --global delta.dark.syntax-theme 2>/dev/null || true)"
+assert "git delta.light.syntax-theme unset" test -z "$(git config --global delta.light.syntax-theme 2>/dev/null || true)"
+assert_file_not_contains "${HOME}/.gitconfig" '\[delta "dark"\]'
+assert_file_not_contains "${HOME}/.gitconfig" '\[delta "light"\]'
+assert_file_missing "$(lazygit --print-config-dir)/config.yml"
 assert_file_missing "${HOME}/.config/git/ignore"
 # git binaries retained
 assert_command delta

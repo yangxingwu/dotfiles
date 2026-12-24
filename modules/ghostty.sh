@@ -17,7 +17,7 @@ install() {
 
   mkdir -p "$(dirname "${_GHOSTTY_CONFIG}")"
   cat >"${_GHOSTTY_CONFIG}" <<'CONF'
-theme = Catppuccin Mocha
+theme = light:Catppuccin Latte,dark:Catppuccin Mocha
 font-family = "Hack Nerd Font Mono"
 font-size = "15"
 macos-option-as-alt = true
