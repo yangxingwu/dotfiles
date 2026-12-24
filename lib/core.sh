@@ -207,6 +207,7 @@ core::ensure_block() {
   local end="# END dotfiles:${id}"
 
   core::remove_block "${file}" "${id}"
+  mkdir -p "$(dirname "${file}")"
 
   case "${position}" in
   prepend)
@@ -219,7 +220,11 @@ core::ensure_block() {
         cat "${file}"
       fi
     } >"${tmp}"
-    chmod "$(core::file_mode "${file}")" "${tmp}"
+    if [[ -f "${file}" ]]; then
+      chmod "$(core::file_mode "${file}")" "${tmp}"
+    else
+      chmod 644 "${tmp}"
+    fi
     mv "${tmp}" "${file}"
     ;;
   *)
