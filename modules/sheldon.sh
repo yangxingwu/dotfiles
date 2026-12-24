@@ -32,35 +32,42 @@ install() {
   cat >"${_SHELDON_CONFIG}" <<'TOML'
 shell = "zsh"
 
-[plugins.zsh-autosuggestions]
-github = "zsh-users/zsh-autosuggestions"
-
-[plugins.zsh-syntax-highlighting]
-github = "zsh-users/zsh-syntax-highlighting"
+# Load order matters:
+#   1. zsh-completions adds completion dirs to fpath before compinit
+#   2. compinit registers completions and defines completion widgets
+#   3. fzf-tab must load after compinit and before widget-wrapping plugins
+#   4. zsh-autosuggestions / zsh-syntax-highlighting wrap widgets; highlighting must be last
 
 [plugins.zsh-completions]
 github = "zsh-users/zsh-completions"
 apply = ["fpath"]
+
+[plugins.compinit]
+inline = "autoload -Uz compinit && compinit"
 
 [plugins.fzf-tab]
 github = "Aloxaf/fzf-tab"
 
 [plugins.zsh-safe-rm]
 github = "mattmc3/zsh-safe-rm"
+
+[plugins.zsh-autosuggestions]
+github = "zsh-users/zsh-autosuggestions"
+
+[plugins.zsh-syntax-highlighting]
+github = "zsh-users/zsh-syntax-highlighting"
 TOML
   core::log INFO "Wrote sheldon config → ${_SHELDON_CONFIG}"
 
   core::run_cmd "Locking sheldon plugins" sheldon lock --update || return 1
-  core::summary "    ✓ plugins: zsh-autosuggestions, zsh-syntax-highlighting, zsh-completions, fzf-tab, zsh-safe-rm"
+  core::summary "    ✓ plugins: zsh-completions, fzf-tab, zsh-safe-rm, zsh-autosuggestions, zsh-syntax-highlighting"
 
   # Content is single-quoted: written literally to .zshrc, expanded by zsh at login.
+  # compinit runs inline via plugins.toml (after zsh-completions, before fzf-tab).
   # shellcheck disable=SC2016
   core::ensure_block "${HOME}/.zshrc" "sheldon" \
-    'eval "$(sheldon source)"
-# zsh-completions plugin only adds fpath entries (completion definition dirs).
-# compinit must run after sheldon to actually register those completions.
-autoload -Uz compinit && compinit'
-  core::summary "    ✓ config → ~/.zshrc (sheldon source, compinit)"
+    'eval "$(sheldon source)"'
+  core::summary "    ✓ config → ~/.zshrc (sheldon source)"
 }
 
 uninstall() {
