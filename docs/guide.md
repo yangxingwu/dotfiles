@@ -170,9 +170,10 @@ information (git branch, language versions, command duration, exit status) with
 minimal latency.
 
 **Why this tool:** Starship renders in under 10ms, works identically across
-shells, and supports every dev ecosystem out of the box. Its config is pulled
-straight from the official [catppuccin/starship](https://github.com/catppuccin/starship)
-repo (macchiato flavor) — not generated from a local preset.
+shells, and supports every dev ecosystem out of the box. This repo writes no
+config for it at all: Starship's built-in defaults already use plain ANSI colours
+0–15, so the prompt picks up whatever palette your terminal has active and
+follows light/dark switches on its own.
 
 **What you see in your prompt:**
 
@@ -185,15 +186,16 @@ repo (macchiato flavor) — not generated from a local preset.
 **Common usage:**
 
 ```bash
-# The prompt configures itself automatically. To customize:
+# The prompt configures itself automatically. To customize, create your own:
 nvim ~/.config/starship.toml
-
-# Re-fetch the catppuccin config (overwrites customizations)
-curl -fsSL https://raw.githubusercontent.com/catppuccin/starship/main/starship.toml \
-  -o ~/.config/starship.toml
 ```
 
-**Config location:** `~/.config/starship.toml`
+A `~/.config/starship.toml` you create is yours: this repo never writes or
+removes it. Prefer ANSI colour names (`green`, `purple`, `bright-black`, …) over
+hex values there, so your prompt keeps following the terminal's theme.
+
+**Config location:** none written (upstream defaults; `~/.config/starship.toml`
+is read if you create one)
 
 ---
 
@@ -307,7 +309,10 @@ bat src/*.rs
 bat --list-themes
 ```
 
-**Config location:** `~/.config/bat/config` (sets `--theme="Catppuccin Mocha"`)
+**Config location:** `~/.config/bat/config` (sets
+`--theme-dark="Catppuccin Mocha"` and `--theme-light="Catppuccin Latte"`; no
+`--theme` line, so bat's default `auto` picks between them by asking the
+terminal)
 
 ---
 
@@ -540,7 +545,7 @@ without leaving the terminal.
 **Common usage:**
 
 ```bash
-# Launch lazygit (the alias loads catppuccin theme automatically)
+# Launch lazygit
 lazygit
 
 # Inside lazygit:
@@ -554,9 +559,12 @@ lazygit
 #   q        — quit
 ```
 
-**Config location:**
-- `~/.config/lazygit/config.yml` (Nerd Font icons setting)
-- `~/.local/share/lazygit/catppuccin/` (theme repository)
+**Config location:** `$(lazygit --print-config-dir)/config.yml` — Nerd Font
+icons, `gui.colorScheme`, and the delta diff renderer. On macOS that is
+`~/Library/Application Support/lazygit/config.yml`; on Linux
+`~/.config/lazygit/config.yml`. Since 0.66.0 lazygit detects the terminal's
+background itself and switches its colours live, so no theme is overridden here;
+`{{colorScheme}}` in the diff renderer passes the same decision to delta.
 
 ---
 
@@ -865,13 +873,13 @@ macOS app with excellent font rendering and low input latency.
 
 **Why this tool:** Ghostty combines the speed of GPU rendering with native
 platform integration. It supports ligatures, Nerd Font icons, and ships with
-built-in catppuccin themes.
+built-in catppuccin themes for both light and dark backgrounds.
 
 **Configuration applied:**
 
 | Setting | Value |
 |---|---|
-| Theme | Catppuccin Mocha |
+| Theme | `light:Catppuccin Latte,dark:Catppuccin Mocha` (follows macOS appearance) |
 | Font | Hack Nerd Font Mono, size 15 |
 | macOS Option key | Treated as Alt (for Alt+C and other bindings) |
 
@@ -1011,30 +1019,44 @@ ssh server.example.com
 
 ## Theme
 
-The entire environment uses the **Catppuccin Mocha** color palette — a soothing
-dark theme with pastel accent colors. Every tool that supports theming uses the
-same palette for visual consistency.
+Colours follow your terminal's light/dark appearance instead of being pinned to
+one palette. Catppuccin is still the palette: **Mocha** when the terminal is
+dark, **Latte** when it is light.
 
-| Tool | Theme source |
+The question a tool has to answer is "is the background dark or light right
+now?", and the right place to ask is the **terminal emulator**, not the
+operating system. A CLI tool asks by writing an escape sequence to stdout —
+`OSC 11` — and reading the answer back from stdin. Those are just bytes, so the
+question travels down an SSH connection untouched and is answered by the
+terminal on your desk, not by the server the command happens to run on. Asking
+the OS instead would give the wrong answer the moment you SSH anywhere.
+
+Three mechanisms, picked by how long the program lives:
+
+| Mechanism | Tools | How it works |
+|---|---|---|
+| Probe on each run (`OSC 11`) | bat, delta | Short-lived commands ask once at startup, so every run reflects the current appearance |
+| Subscribe to changes (DEC Mode 2031 + `OSC 11`) | lazygit (>= 0.66), nvim | Long-running TUIs ask the terminal to notify them, then repaint in place when you switch |
+| No probe — emit ANSI 0–15 | fzf, starship | Only colour *indices* are emitted; the terminal's palette supplies the actual colours |
+
+The third row is not a fallback. Both maintainers argue it is the better default
+([fzf#4489](https://github.com/junegunn/fzf/issues/4489),
+[starship#2388](https://github.com/starship/starship/issues/2388)), and it does
+something no probe can: because the cells in your scrollback store "colour index
+4" rather than a hex value, **output printed before the switch recolours too**.
+
+| Tool | How it adapts |
 |---|---|
-| Ghostty | Built-in `Catppuccin Mocha` theme |
-| bat | Built-in `Catppuccin Mocha` theme (bat 0.25+) |
-| fzf | Cloned from `catppuccin/fzf` (shell vars) |
-| lazygit | Cloned from `catppuccin/lazygit` (merged via alias) |
-| starship | catppuccin/starship config (macchiato) |
+| Ghostty | `theme = light:Catppuccin Latte,dark:Catppuccin Mocha` — follows the macOS appearance |
+| bat | `--theme-dark` / `--theme-light` with `--theme=auto` (the default) probing via OSC 11 |
+| delta | `[delta "dark"]` / `[delta "light"]` syntax themes, selected by probing (delta >= 0.24.0) |
+| lazygit | Upstream's own dark/light themes, switched live (lazygit >= 0.66.0); passes the mode to delta via `{{colorScheme}}` |
+| fzf | `--color=16` (upstream `Default16`) — inherits the terminal palette |
+| starship | Upstream defaults, which are already pure ANSI 0–15 |
 
-**Updating themes:**
-
-```bash
-# fzf catppuccin theme
-cd ~/.local/share/fzf/catppuccin && git pull
-
-# lazygit catppuccin theme (pinned to the latest release tag; re-run to re-align)
-./install.sh --only git
-
-# starship catppuccin config (macchiato — re-fetch overwrites customizations)
-curl -fsSL https://raw.githubusercontent.com/catppuccin/starship/main/starship.toml -o ~/.config/starship.toml
-```
+Nothing is cloned or fetched, so there are no themes to update. The one thing
+that is *not* automatic is the terminal itself: point yours at a Catppuccin
+Latte / Mocha pair and let it follow the system appearance.
 
 ---
 
@@ -1053,7 +1075,6 @@ Running `./install.sh` again updates them idempotently.
 | `sheldon` | `eval "$(sheldon source)"` + `autoload -Uz compinit && compinit` |
 | `atuin` | `eval "$(atuin init zsh)"` |
 | `starship` | `eval "$(starship init zsh)"` |
-| `lazygit` | Alias merging catppuccin theme via `--use-config-file` |
 | `ssh` | `source "${HOME}/.config/dotfiles/ssh-wrapper.sh"` |
 | `zsh-config` | Environment variables, history, options, aliases |
 
@@ -1073,13 +1094,12 @@ Running `./install.sh` again updates them idempotently.
 | `~/.config/dotfiles/fzf.zsh` | fzf | fzf environment variables, key bindings, Ctrl+G widget |
 | `~/.config/dotfiles/ssh-wrapper.sh` | ssh | ssh() wrapper function for sshpass |
 | `~/.config/atuin/config.toml` | atuin | Sync disabled, local history only |
-| `~/.config/bat/config` | cli-tools | `--theme="Catppuccin Mocha"` |
+| `~/.config/bat/config` | cli-tools | `--theme-dark` / `--theme-light` (Catppuccin Mocha / Latte) |
 | `~/.config/ghostty/config` | ghostty | Theme, font, macOS option key (macOS only) |
 | `~/.config/git/ignore` | git | Global gitignore (OS/editor artifacts) |
-| `~/.config/lazygit/config.yml` | git | Nerd Font icons setting |
+| `$(lazygit --print-config-dir)/config.yml` | git | Nerd Font icons, `gui.colorScheme`, delta diff renderer (macOS: `~/Library/Application Support/lazygit/`) |
 | `~/.config/nvim/` | nvim | LazyVim configuration (cloned repo) |
 | `~/.config/sheldon/plugins.toml` | sheldon | Declarative plugin list |
-| `~/.config/starship.toml` | starship | Prompt configuration (catppuccin/starship, macchiato) |
 
 ### Git configuration
 
@@ -1107,8 +1127,6 @@ Running `./install.sh` again updates them idempotently.
 | `~/go/bin/` | golang | Go-installed binaries (lazygit) |
 | `~/.local/bin/` | python | pipx and pip --user binaries |
 | `~/.local/share/fnm/` | nodejs | Node.js versions and global packages (managed by fnm) |
-| `~/.local/share/fzf/catppuccin/` | fzf | Catppuccin fzf theme (git clone) |
-| `~/.local/share/lazygit/catppuccin/` | git | Catppuccin lazygit theme (git clone) |
 | `~/.local/share/sheldon/` | sheldon | Downloaded plugin repositories |
 | `~/.local/share/zoxide/db.zo` | zoxide | Directory frecency database |
 
@@ -1173,7 +1191,7 @@ See the project README for full details on each mirror configuration.
 **What uninstall does:**
 - Removes managed blocks from `~/.zshrc` and `~/.zshenv`
 - Removes configuration files written by each module
-- Removes cloned repositories (catppuccin themes, nvim config)
+- Removes cloned repositories (nvim config)
 - Does NOT remove installed binaries (brew/apt/cargo/go packages stay)
 - Does NOT remove user data (SSH keys, git identity, zoxide database)
 

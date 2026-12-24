@@ -14,5 +14,6 @@
 Default settings:
 
 - **Font**: Hack Nerd Font Mono, size 15
-- **Theme**: Catppuccin Mocha
+- **Theme**: `light:Catppuccin Latte,dark:Catppuccin Mocha` — Ghostty swaps
+  palettes with the macOS appearance, and CLI tools follow it from there
 - **macOS Option key**: treated as Alt

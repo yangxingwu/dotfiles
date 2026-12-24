@@ -6,7 +6,7 @@ Modern CLI replacements installed via cargo (Rust tools) and package manager (jq
 
 | Hook | Action |
 |---|---|
-| `install` | install bat, eza, ripgrep, fd-find, tealdeer via cargo; install jq via pkg manager; write bat config (catppuccin-mocha theme); update tealdeer page cache |
+| `install` | install bat, eza, ripgrep, fd-find, tealdeer via cargo; install jq via pkg manager; write bat config (dark/light catppuccin themes, enforcing bat >= 0.25.0); update tealdeer page cache |
 | `uninstall` | remove bat config file (binaries are preserved) |
 
 ## Installed tools
@@ -22,12 +22,26 @@ Modern CLI replacements installed via cargo (Rust tools) and package manager (jq
 
 ## Configuration
 
-- `~/.config/bat/config` — sets `--theme="Catppuccin Mocha"` (built-in theme
-  since bat 0.25+, written to bat's native config file)
+- `~/.config/bat/config` — sets `--theme-dark="Catppuccin Mocha"` and
+  `--theme-light="Catppuccin Latte"` (both built-in since bat 0.25+, written to
+  bat's native config file). No `--theme` line is written, so bat's default
+  `auto` stays in effect: it asks the terminal for its background colour via
+  OSC 11 and picks the matching theme on every run.
 
 ## Notes
 
 - All Rust tools use `cargo install` — requires the `rust` module to run first.
+- bat is version-gated at 0.25.0, the first release understanding
+  `--theme-dark` / `--theme-light`; an older bat rejects them as unknown config
+  options and then fails on every invocation. `_cli::install_bat()` therefore
+  checks `bat --version` rather than mere presence, and upgrades via cargo when
+  it is too old.
+- One caveat on macOS: cargo installs into `~/.cargo/bin`, which comes after
+  `/opt/homebrew/bin` on PATH, so a bat installed earlier via Homebrew keeps
+  winning even after the upgrade. The module does not re-check for this — it is
+  a one-off environment problem, not something worth re-verifying on every run.
+  Remove the shadowing copy (`brew uninstall bat`) if `bat --version` disagrees
+  with what cargo just installed.
 - ripgrep and fd were previously installed by the nvim module; ownership moved
   here so they are available even with `--skip nvim`.
 - tealdeer runs `tldr --update` on install to populate the page cache; network

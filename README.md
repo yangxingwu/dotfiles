@@ -63,14 +63,14 @@ After bootstrap, run `./install.sh` to install modules.
 | `rust` | all | — | Rust toolchain via rustup |
 | `golang` | all | — | Go toolchain from go.dev (sha256-verified) |
 | `git` | all | ssh, rust, golang | Git config, delta, lazygit, SSH signing, global gitignore |
-| `cli-tools` | all | rust | Modern CLI tools: bat, eza, rg, fd, jq, tldr (catppuccin theme) |
+| `cli-tools` | all | rust | Modern CLI tools: bat, eza, rg, fd, jq, tldr (auto dark/light bat theme) |
 | `python` | all | — | Python 3, pip, venv, pipx, ~/.local/bin PATH |
 | `nodejs` | all | rust | Node.js runtime via fnm (Fast Node Manager) |
-| `fzf` | all | cli-tools | fzf fuzzy finder with fd/bat/eza integration (catppuccin theme) |
+| `fzf` | all | cli-tools | fzf fuzzy finder with fd/bat/eza integration (ANSI-16 colors) |
 | `zoxide` | all | — | zoxide smarter cd command |
 | `sheldon` | all | rust | zsh plugin manager + curated plugins |
 | `atuin` | all | rust | Atuin shell history with fuzzy search |
-| `starship` | all | rust | Starship prompt (catppuccin macchiato) |
+| `starship` | all | rust | Starship prompt (upstream ANSI-16 defaults) |
 | `ghostty` | macOS | — | Ghostty terminal emulator + config |
 | `nvim` | all | rust, golang, git, cli-tools, python, nodejs | Neovim + LazyVim configuration |
 | `zsh-config` | all | cli-tools | Shell environment, history, options, eza/bat aliases |
@@ -205,10 +205,8 @@ Re-running `install.sh` is idempotent and refreshes **all managed configuration*
 match the current repo:
 
 - Managed shell blocks (`# BEGIN/END dotfiles:*`) are rewritten
-- Config files (starship, bat, fzf, lazygit, ghostty, git, SSH defaults, …)
-  are overwritten
-- External configs are pulled to latest: the Neovim config repo, catppuccin themes,
-  and sheldon plugins
+- Config files (bat, fzf, lazygit, ghostty, git, SSH defaults, …) are overwritten
+- External configs are pulled to latest: the Neovim config repo and sheldon plugins
 
 Use `--only` to refresh a single module, e.g. `./install.sh --only starship`.
 

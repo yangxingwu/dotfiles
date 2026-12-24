@@ -160,9 +160,9 @@ atuin stats
 
 **是什么**: [starship](https://starship.rs/) 是用 Rust 编写的跨 shell 提示符，显示当前目录、Git 分支状态、编程语言版本等上下文信息。
 
-**为什么选它**: 极快的渲染速度（Rust 实现）；信息密度高（只在相关时显示模块）；Catppuccin 主题风格统一。
+**为什么选它**: 极快的渲染速度（Rust 实现）；信息密度高（只在相关时显示模块）。
 
-**配置来源**: 直接取自官方 [catppuccin/starship](https://github.com/catppuccin/starship) 仓库（macchiato flavor），而非本地 preset 生成。
+**配置来源**: 本仓库不为它写任何配置。Starship 的内置默认配色本身就只用 ANSI 0–15 号色，因此提示符直接继承终端当前的调色板，随终端亮/暗切换而变，无需探测。
 
 提示符会自动显示：
 - 当前目录
@@ -172,8 +172,8 @@ atuin stats
 - 上一条命令的退出状态
 
 **配置文件位置**:
-- `~/.config/starship.toml` — 完整配置（每次 install 从 catppuccin/starship 拉取覆盖）
 - `~/.zshrc` 中的 `starship` block — `eval "$(starship init zsh)"`
+- 不生成 `~/.config/starship.toml`。若你自行创建该文件，本仓库既不覆盖也不删除；其中建议使用 `green` / `purple` / `bright-black` 这类 ANSI 色名而非 hex 色值，以保持跟随终端主题。
 
 ---
 
@@ -221,7 +221,6 @@ git log --oneline | fzf
 
 **配置文件位置**:
 - `~/.config/dotfiles/fzf.zsh` — fzf 完整配置（环境变量 + Ctrl+G 组件）
-- `~/.local/share/fzf/catppuccin/` — Catppuccin Mocha 主题 (git clone)
 - `~/.zshrc` 中的 `fzf` block — source fzf.zsh
 
 ---
@@ -262,7 +261,7 @@ cd /tmp           # 同时会被 zoxide 记录
 
 **是什么**: [bat](https://github.com/sharkdp/bat) 是带语法高亮和 Git 集成的 `cat` 替代品。
 
-**为什么选它**: 自动语法高亮（支持数百种语言）；显示行号；标记 Git 修改行；内置 Catppuccin Mocha 主题。
+**为什么选它**: 自动语法高亮（支持数百种语言）；显示行号；标记 Git 修改行；内置 Catppuccin Mocha / Latte 主题，随终端亮暗自动切换。
 
 **常用命令**:
 
@@ -286,7 +285,7 @@ bat --diff file1.txt file2.txt
 ```
 
 **配置文件位置**:
-- `~/.config/bat/config` — 设置默认主题为 `Catppuccin Mocha`
+- `~/.config/bat/config` — 设置 `--theme-dark="Catppuccin Mocha"` 与 `--theme-light="Catppuccin Latte"`；不写 `--theme` 行，让 bat 默认的 `auto` 通过 OSC 11 询问终端后二选一
 
 ---
 
@@ -496,15 +495,13 @@ git stash show -p
 
 **是什么**: [lazygit](https://github.com/jesseduffield/lazygit) 是终端中的 Git 图形界面，用键盘操作完成 stage、commit、push、rebase 等全部 Git 工作流。
 
-**为什么选它**: 比纯命令行效率更高（批量 stage 文件、交互式 rebase、冲突解决）；Catppuccin Mocha 主题；Nerd Font 图标。
+**为什么选它**: 比纯命令行效率更高（批量 stage 文件、交互式 rebase、冲突解决）；自带亮/暗主题并随终端实时切换；Nerd Font 图标。
 
 **启动**:
 
 ```bash
 lazygit
 ```
-
-注：`lazygit` 命令已配置为 alias，启动时自动加载 Catppuccin Mocha 主题。
 
 **核心操作**:
 
@@ -523,9 +520,8 @@ lazygit
 | 全局 | `q` | 退出 |
 
 **配置文件位置**:
-- `~/.config/lazygit/config.yml` — Nerd Font 图标设置
-- `~/.local/share/lazygit/catppuccin/` — Catppuccin 主题仓库 (git clone)
-- `~/.zshrc` 中的 `lazygit` block — alias（合并主题配置）
+- `$(lazygit --print-config-dir)/config.yml` — Nerd Font 图标、`gui.colorScheme`、delta diff renderer。macOS 为 `~/Library/Application Support/lazygit/config.yml`，Linux 为 `~/.config/lazygit/config.yml`
+- 自 0.66.0 起 lazygit 自行探测终端背景并实时切换配色，因此不覆写任何主题；diff renderer 中的 `{{colorScheme}}` 会把同一判断传给 delta
 
 ---
 
@@ -826,7 +822,7 @@ fnm list
 
 **已配置**:
 - 字体: Hack Nerd Font Mono, 大小 15
-- 主题: Catppuccin Mocha
+- 主题: `light:Catppuccin Latte,dark:Catppuccin Mocha`（跟随 macOS 外观）
 - macOS Option 键: 作为 Alt 使用（支持 Alt+C 等快捷键）
 
 **配置文件位置**:
@@ -936,27 +932,39 @@ ssh server1.example.com
 
 ## 8. 主题
 
-所有工具统一使用 **Catppuccin Mocha** 配色方案（暖色调暗色主题），确保视觉一致性。
+配色不再锁定在某一个暗色 flavor，而是跟随终端的亮/暗外观。调色板仍是
+Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 
-| 工具 | 主题应用方式 |
+要回答「当前背景是暗还是亮」，正确的提问对象是**终端模拟器**，不是操作系统。
+命令行程序向 stdout 写一段转义序列 `OSC 11` 发问，终端把答案从 stdin 送回。
+这些只是字节，因此问题能原样穿过 SSH，由**你眼前那台机器**上的终端回答，而不是
+命令恰好运行在的那台服务器。若改问操作系统，一旦 SSH 到别处答案必然是错的。
+
+按程序生命周期分三种机制：
+
+| 机制 | 工具 | 原理 |
+|---|---|---|
+| 每次运行探测（`OSC 11`） | bat、delta | 短生命周期命令启动时问一次，于是每次运行都反映当前外观 |
+| 订阅变化（DEC Mode 2031 + `OSC 11`） | lazygit（>= 0.66）、nvim | 常驻 TUI 请终端在变化时通知自己，收到后原地重绘 |
+| 不探测，只输出 ANSI 0–15 | fzf、starship | 只发送颜色**索引**，具体颜色由终端调色板决定 |
+
+第三种不是降级。两个项目的维护者都认为这才是更好的默认值
+（[fzf#4489](https://github.com/junegunn/fzf/issues/4489)、
+[starship#2388](https://github.com/starship/starship/issues/2388)），而且它能做到
+探测方案做不到的事：scrollback 里的单元格存的本就是「颜色索引 4」而非某个 hex 值，
+所以**切换外观时，已经打印出来的历史输出也会一起变色**。
+
+| 工具 | 自适应方式 |
 |---|---|
-| bat | `~/.config/bat/config` 中 `--theme="Catppuccin Mocha"` |
-| fzf | 加载 `~/.local/share/fzf/catppuccin/themes/catppuccin-fzf-mocha.sh` |
-| lazygit | 启动时 `--use-config-file` 合并 `~/.local/share/lazygit/catppuccin/themes-mergable/mocha/blue.yml` |
-| starship | `~/.config/starship.toml`（catppuccin/starship，macchiato）|
-| ghostty | `~/.config/ghostty/config` 中 `theme = catppuccin-mocha` |
+| ghostty | `theme = light:Catppuccin Latte,dark:Catppuccin Mocha`，跟随 macOS 外观 |
+| bat | `--theme-dark` / `--theme-light`，由默认的 `--theme=auto` 经 OSC 11 探测后选择 |
+| delta | `[delta "dark"]` / `[delta "light"]` 两套语法主题，探测后选择（delta >= 0.24.0）|
+| lazygit | 使用上游自带的亮/暗主题并实时切换（lazygit >= 0.66.0），并通过 `{{colorScheme}}` 把判断传给 delta |
+| fzf | `--color=16`（上游 `Default16`），继承终端调色板 |
+| starship | 上游默认配置，本身就是纯 ANSI 0–15 |
 
-**更新主题**:
-
-```bash
-# 更新 fzf 主题
-cd ~/.local/share/fzf/catppuccin && git pull
-
-# 更新 lazygit 主题（已锁定到最新 release tag，重跑以对齐）
-./install.sh --only git
-
-# starship 主题在每次 ./install.sh 运行时重新生成
-```
+仓库不再克隆或拉取任何主题，因此没有「更新主题」这一步。唯一不会自动完成的是终端
+本身：请把你的终端配成 Catppuccin Latte / Mocha 一亮一暗两套，并让它跟随系统外观。
 
 ---
 
@@ -974,7 +982,6 @@ cd ~/.local/share/fzf/catppuccin && git pull
 | `zoxide` | `eval "$(zoxide init zsh)"` |
 | `atuin` | atuin init zsh |
 | `starship` | `eval "$(starship init zsh)"` |
-| `lazygit` | lazygit alias（合并 catppuccin 主题） |
 | `ssh` | `source "${HOME}/.config/dotfiles/ssh-wrapper.sh"` |
 | `zsh-config` | 环境变量、历史记录、选项、别名 |
 
@@ -993,10 +1000,9 @@ cd ~/.local/share/fzf/catppuccin && git pull
 |---|---|---|
 | `~/.config/sheldon/plugins.toml` | sheldon | 插件声明 |
 | `~/.config/atuin/config.toml` | atuin | atuin 配置（sync 关闭） |
-| `~/.config/starship.toml` | starship | 提示符配置 |
-| `~/.config/bat/config` | cli-tools | bat 主题配置 |
+| `~/.config/bat/config` | cli-tools | bat 亮/暗主题（Catppuccin Mocha / Latte） |
 | `~/.config/ghostty/config` | ghostty | 终端配置（仅 macOS） |
-| `~/.config/lazygit/config.yml` | git | lazygit 配置 |
+| `$(lazygit --print-config-dir)/config.yml` | git | lazygit 配置（macOS 为 `~/Library/Application Support/lazygit/`） |
 | `~/.config/git/ignore` | git | 全局 gitignore |
 | `~/.config/nvim/` | nvim | Neovim 配置仓库 |
 | `~/.config/dotfiles/fzf.zsh` | fzf | fzf 完整配置 |
@@ -1033,7 +1039,6 @@ git pull
 `install.sh` 是幂等的——可以安全地反复运行。它会：
 - 跳过已安装的工具
 - 更新配置文件到最新状态
-- 更新 git clone 的主题仓库
 - 重新同步 sheldon 插件和 Neovim 插件
 
 ### 选择性安装/跳过

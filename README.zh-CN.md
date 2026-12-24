@@ -60,14 +60,14 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 | `rust` | all | — | 经 rustup 安装的 Rust 工具链 |
 | `golang` | all | — | 来自 go.dev 的 Go 工具链（含 sha256 校验） |
 | `git` | all | ssh, rust, golang | Git 配置、delta、lazygit、SSH 签名、全局 gitignore |
-| `cli-tools` | all | rust | 现代 CLI 工具:bat、eza、rg、fd、jq、tldr（catppuccin 主题） |
+| `cli-tools` | all | rust | 现代 CLI 工具:bat、eza、rg、fd、jq、tldr（bat 亮/暗主题自动切换） |
 | `python` | all | — | Python 3、pip、venv、pipx、~/.local/bin 加入 PATH |
 | `nodejs` | all | rust | 经 fnm（Fast Node Manager）安装的 Node.js |
-| `fzf` | all | cli-tools | fzf 模糊查找，集成 fd/bat/eza（catppuccin 主题） |
+| `fzf` | all | cli-tools | fzf 模糊查找，集成 fd/bat/eza（ANSI-16 配色） |
 | `zoxide` | all | — | zoxide 智能 cd |
 | `sheldon` | all | rust | zsh 插件管理器 + 精选插件 |
 | `atuin` | all | rust | Atuin shell 历史记录（模糊搜索） |
-| `starship` | all | rust | Starship 提示符（catppuccin macchiato） |
+| `starship` | all | rust | Starship 提示符（上游 ANSI-16 默认配色） |
 | `ghostty` | macOS | — | Ghostty 终端模拟器 + 配置 |
 | `nvim` | all | rust, golang, git, cli-tools, python, nodejs | Neovim + LazyVim 配置 |
 | `zsh-config` | all | cli-tools | shell 环境、历史、选项、eza/bat 别名 |
@@ -184,8 +184,8 @@ git pull
 重跑 `install.sh` 是幂等的，会把**所有受管配置**刷新为仓库当前的版本:
 
 - 受管 shell 块（`# BEGIN/END dotfiles:*`）会被重写
-- 配置文件（starship、bat、fzf、lazygit、ghostty、git、SSH 默认项……）会被覆盖
-- 外部配置会拉取到最新:Neovim 配置仓库、catppuccin 主题、sheldon 插件
+- 配置文件（bat、fzf、lazygit、ghostty、git、SSH 默认项……）会被覆盖
+- 外部配置会拉取到最新:Neovim 配置仓库、sheldon 插件
 
 用 `--only` 可只刷新单个模块，例如 `./install.sh --only starship`。
 
