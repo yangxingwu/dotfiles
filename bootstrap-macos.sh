@@ -57,7 +57,9 @@ else
   log "Installing Xcode Command Line Tools..."
   # Trigger the softwareupdate mechanism. The touch creates a sentinel file
   # that causes the CLT package to appear in softwareupdate --list.
-  touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+  CLT_SENTINEL="/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress"
+  trap 'rm -f "${CLT_SENTINEL}"' EXIT INT TERM
+  touch "${CLT_SENTINEL}"
   xcode-select --install 2>/dev/null || true
 
   # Poll until the tools are installed (max 1800s / 30 minutes).
@@ -68,14 +70,12 @@ else
     if [ "${ELAPSED}" -ge "${TIMEOUT}" ]; then
       err "Timed out waiting for Xcode CLT installation (${TIMEOUT}s)"
       err "Please install manually: xcode-select --install"
-      rm -f /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
       exit 1
     fi
     log "Waiting for Xcode CLT installation... (${ELAPSED}s elapsed)"
     sleep "${INTERVAL}"
     ELAPSED=$((ELAPSED + INTERVAL))
   done
-  rm -f /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
   log "Xcode CLT installed: $(xcode-select -p)"
 fi
 
