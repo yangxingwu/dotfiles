@@ -68,7 +68,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: macos-install-logs
-          path: /tmp/dotfiles-*.log
+          path: /tmp/dotfiles-*.log*
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v7
@@ -105,7 +105,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ubuntu-install-logs
-          path: /tmp/dotfiles-logs/dotfiles-*.log
+          path: /tmp/dotfiles-logs/dotfiles-*.log*
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v7
@@ -145,7 +145,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: fedora-install-logs
-          path: /tmp/dotfiles-logs/dotfiles-*.log
+          path: /tmp/dotfiles-logs/dotfiles-*.log*
       - name: Upload diagnostics
         if: always()
         uses: actions/upload-artifact@v7

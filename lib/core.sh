@@ -34,8 +34,17 @@ core::log() {
   printf '%s %s\n' "${color}[${level}]${reset}" "${message}" >&"${fd}"
 
   # Mirror to log file when active (no colour codes in log).
+  _core::ensure_log_file
   if [[ -n "${_CORE_LOG_FILE:-}" ]]; then
     printf '[%s] %s\n' "${level}" "${message}" >>"${_CORE_LOG_FILE}"
+  fi
+}
+
+# Lazily create the log file on first write via mktemp so --help / --list
+# never leave empty files behind in /tmp.
+_core::ensure_log_file() {
+  if [[ -z "${_CORE_LOG_FILE:-}" && -n "${_CORE_LOG_PREFIX:-}" ]]; then
+    _CORE_LOG_FILE="$(mktemp "/tmp/${_CORE_LOG_PREFIX}-$(date +%Y%m%d-%H%M%S).log.XXXXXX")"
   fi
 }
 
@@ -411,6 +420,22 @@ core::parse_args() {
   fi
 }
 
+# Signal handler for INT/TERM: report partial log location and exit cleanly.
+_core::on_signal() {
+  local sig="${1}"
+  printf '\n' >&2
+  if [[ -n "${_CORE_LOG_FILE:-}" && -f "${_CORE_LOG_FILE}" ]]; then
+    printf '[WARN] Interrupted (%s). Partial log: %s\n' "${sig}" "${_CORE_LOG_FILE}" >&2
+  else
+    printf '[WARN] Interrupted (%s).\n' "${sig}" >&2
+  fi
+  case "${sig}" in
+  INT) exit 130 ;;
+  TERM) exit 143 ;;
+  *) exit 1 ;;
+  esac
+}
+
 # core::init — initialize runtime state (verbosity default, log file, timing).
 # Call once from install.sh / uninstall.sh before core::parse_args.
 core::init() {
@@ -419,8 +444,11 @@ core::init() {
   _CORE_MIRROR_CN="false"
   local script_name
   script_name="$(basename "${0}" .sh)"
-  _CORE_LOG_FILE="/tmp/dotfiles-${script_name}-$(date +%Y%m%d-%H%M%S).log"
+  _CORE_LOG_PREFIX="dotfiles-${script_name}"
+  _CORE_LOG_FILE=""
   _CORE_INSTALL_START="$(date +%s)"
+  trap '_core::on_signal INT' INT
+  trap '_core::on_signal TERM' TERM
 }
 
 # core::run_module <action> <name> <index> <total>
