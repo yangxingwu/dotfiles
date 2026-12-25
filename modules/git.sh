@@ -44,9 +44,13 @@ _git::configure_identity() {
       core::log WARN "Git user.name not set — skipping"
       return 0
     }
-    read -rp '  Git user.name not configured. Name: ' name
-    git config --global user.name "${name}"
-    core::log INFO "Configured git user.name: ${name}"
+    read -rp '  Git user.name not configured. Name: ' name || true
+    if [[ -n "${name}" ]]; then
+      git config --global user.name "${name}"
+      core::log INFO "Configured git user.name: ${name}"
+    else
+      core::log WARN "Git user.name empty — skipping"
+    fi
   fi
 
   # Resolve email.
@@ -58,12 +62,20 @@ _git::configure_identity() {
       core::log WARN "Git user.email not set — skipping"
       return 0
     }
-    read -rp '  Git user.email not configured. Email: ' email
-    git config --global user.email "${email}"
-    core::log INFO "Configured git user.email: ${email}"
+    read -rp '  Git user.email not configured. Email: ' email || true
+    if [[ -n "${email}" ]]; then
+      git config --global user.email "${email}"
+      core::log INFO "Configured git user.email: ${email}"
+    else
+      core::log WARN "Git user.email empty — skipping"
+    fi
   fi
 
-  core::summary "    ✓ identity: ${name} <${email}>"
+  if [[ -n "${name}" && -n "${email}" ]]; then
+    core::summary "    ✓ identity: ${name} <${email}>"
+  else
+    core::summary "    — identity incomplete (skipped empty field)"
+  fi
 }
 
 # Install delta (diff pager) and lazygit (git TUI), both version-gated.
@@ -281,7 +293,7 @@ _git::configure_workflow() {
   # Only configure if this machine's SSH key is registered on GitHub
   # (skipped in CI where key push was not performed).
   local key_body
-  key_body="$(awk '{print $2}' "${HOME}/.ssh/id_ed25519.pub" 2>/dev/null)"
+  key_body="$(awk '{print $2}' "${HOME}/.ssh/id_ed25519.pub" 2>/dev/null || true)"
   if [[ -n "${key_body}" ]] && gh ssh-key list 2>/dev/null | grep -qF "${key_body}"; then
     git config --global url."git@github.com:".insteadOf "https://github.com/"
   fi
@@ -303,6 +315,11 @@ _git::push_signing_key_to_github() {
   fi
 
   local pub_key="${HOME}/.ssh/id_ed25519.pub"
+  if [[ ! -f "${pub_key}" ]]; then
+    core::log WARN "SSH public key not found (${pub_key}) — skipping signing key push"
+    core::summary "    — skipped signing key push (no public key)"
+    return 0
+  fi
   local key_title
   key_title="$(awk '{print $3}' "${pub_key}")"
 
