@@ -166,11 +166,21 @@ fi
 
 # ── 8. Install dev tools ─────────────────────────────────────────────────
 
-log "Installing development tools via Homebrew..."
 # Note: clangd is provided by Xcode Command Line Tools (/usr/bin/clangd),
 # no brew install needed.
-"${BREW}" install cmake meson ninja gettext wget 2>/dev/null || true
-log "Development tools installed"
+missing_tools=()
+for pkg in cmake meson ninja gettext wget; do
+  if ! "${BREW}" list --formula "${pkg}" >/dev/null 2>&1; then
+    missing_tools+=("${pkg}")
+  fi
+done
+if [ "${#missing_tools[@]}" -gt 0 ]; then
+  log "Installing development tools via Homebrew..."
+  "${BREW}" install "${missing_tools[@]}"
+  log "Development tools installed"
+else
+  log "Development tools already installed"
+fi
 
 # ── 9. Create shell init files ────────────────────────────────────────────
 
