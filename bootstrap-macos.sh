@@ -99,12 +99,13 @@ fi
 if command -v brew >/dev/null 2>&1; then
   log "Homebrew already installed: $(command -v brew)"
 else
+  # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
   if [ "${MIRROR_CN}" = "true" ]; then
     log "Installing Homebrew (USTC mirror)..."
-    /bin/bash -c "$(curl -fsSL https://mirrors.ustc.edu.cn/misc/brew-install.sh)"
+    /bin/bash -c "$(curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 https://mirrors.ustc.edu.cn/misc/brew-install.sh)"
   else
     log "Installing Homebrew (official installer)..."
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    /bin/bash -c "$(curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
   fi
 fi
 

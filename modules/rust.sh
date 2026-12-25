@@ -33,13 +33,14 @@ install() {
   else
     # Install rustup. Use rsproxy.cn mirror in China for faster download.
     # See: https://rsproxy.cn/#getStarted
+    # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
     if [[ "${_CORE_MIRROR_CN}" == "true" ]]; then
       export RUSTUP_DIST_SERVER="https://rsproxy.cn"
       export RUSTUP_UPDATE_ROOT="https://rsproxy.cn/rustup"
       core::log INFO "Using rsproxy.cn mirror for rustup"
-      core::run_cmd "Installing rustup" bash -c 'curl --proto "=https" --tlsv1.2 -sSf https://rsproxy.cn/rustup-init.sh | sh -s -- -y --no-modify-path' || return 1
+      core::run_cmd "Installing rustup" bash -c 'curl --proto "=https" --tlsv1.2 --connect-timeout 15 --speed-limit 1024 --speed-time 30 -sSf https://rsproxy.cn/rustup-init.sh | sh -s -- -y --no-modify-path' || return 1
     else
-      core::run_cmd "Installing rustup" bash -c 'curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path' || return 1
+      core::run_cmd "Installing rustup" bash -c 'curl --proto "=https" --tlsv1.2 --connect-timeout 15 --speed-limit 1024 --speed-time 30 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path' || return 1
     fi
     core::summary "    ✓ installed via rustup"
   fi

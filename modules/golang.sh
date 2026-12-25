@@ -30,7 +30,8 @@ _golang::tarball_name() {
 _golang::latest_version() {
   local base_url="https://go.dev"
   [[ "${_CORE_MIRROR_CN:-}" == "true" ]] && base_url="https://golang.google.cn"
-  curl -fsSL "${base_url}/VERSION?m=text" | head -1 | sed 's/^go//'
+  # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
+  curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${base_url}/VERSION?m=text" | head -1 | sed 's/^go//'
 }
 
 # Fetch the sha256 published for a tarball in the Go download API.
@@ -41,7 +42,8 @@ _golang::latest_version() {
 # filename and print the first sha256 that follows.
 _golang::expected_sha256() {
   local tarball="${1}" base_url="${2}"
-  curl -fsSL "${base_url}/dl/?mode=json" | awk -v f="\"filename\": \"${tarball}\"" '
+  # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
+  curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${base_url}/dl/?mode=json" | awk -v f="\"filename\": \"${tarball}\"" '
     index($0, f)                 { found = 1 }
     found && /"sha256":/          { gsub(/[",]/, ""); print $2; exit }
   '
@@ -67,7 +69,8 @@ install() {
     url="${base_url}/dl/${tarball}"
 
     core::log INFO "Installing Go ${version} from ${url}"
-    core::run_cmd "Downloading Go ${version}" curl -fsSL "${url}" -o "/tmp/${tarball}" || return 1
+    # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
+    core::run_cmd "Downloading Go ${version}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "/tmp/${tarball}" || return 1
 
     # Verify the download against the published sha256 before extracting into
     # /usr/local (a sudo operation) — HTTPS alone does not attest the bytes.

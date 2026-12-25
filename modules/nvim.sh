@@ -40,7 +40,8 @@ _nvim::install_lua51_from_src() {
   esac
 
   mkdir -p "${_NVIM_SRC_DIR}"
-  core::run_cmd "Downloading Lua ${_NVIM_LUA_VERSION}" curl -sSL "${url}" -o "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz" || return 1
+  # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
+  core::run_cmd "Downloading Lua ${_NVIM_LUA_VERSION}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz" || return 1
   tar -xzf "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz" -C "${_NVIM_SRC_DIR}"
   rm -f "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz"
 
@@ -80,7 +81,8 @@ _nvim::install_luarocks_from_src() {
   local src_dir="${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}"
 
   mkdir -p "${_NVIM_SRC_DIR}"
-  core::run_cmd "Downloading luarocks ${_NVIM_LUAROCKS_VERSION}" curl -sSL "${url}" -o "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz" || return 1
+  # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
+  core::run_cmd "Downloading luarocks ${_NVIM_LUAROCKS_VERSION}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz" || return 1
   tar -xzf "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz" -C "${_NVIM_SRC_DIR}"
   rm -f "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz"
 
