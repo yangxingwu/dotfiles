@@ -68,9 +68,16 @@ install() {
     tarball="$(_golang::tarball_name "${version}")"
     url="${base_url}/dl/${tarball}"
 
+    local tmp_dir tarball_path
+    tmp_dir="$(mktemp -d)"
+    tarball_path="${tmp_dir}/${tarball}"
+
     core::log INFO "Installing Go ${version} from ${url}"
     # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
-    core::run_cmd "Downloading Go ${version}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "/tmp/${tarball}" || return 1
+    if ! core::run_cmd "Downloading Go ${version}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "${tarball_path}"; then
+      rm -rf "${tmp_dir}"
+      return 1
+    fi
 
     # Verify the download against the published sha256 before extracting into
     # /usr/local (a sudo operation) — HTTPS alone does not attest the bytes.
@@ -78,21 +85,24 @@ install() {
     expected="$(_golang::expected_sha256 "${tarball}" "${base_url}")"
     if [[ -z "${expected}" ]]; then
       core::log ERROR "Could not fetch published sha256 for ${tarball}"
-      rm -f "/tmp/${tarball}"
+      rm -rf "${tmp_dir}"
       return 1
     fi
-    actual="$(_golang::file_sha256 "/tmp/${tarball}")"
+    actual="$(_golang::file_sha256 "${tarball_path}")"
     if [[ "${actual}" != "${expected}" ]]; then
       core::log ERROR "Checksum mismatch for ${tarball} (expected ${expected}, got ${actual})"
-      rm -f "/tmp/${tarball}"
+      rm -rf "${tmp_dir}"
       return 1
     fi
     core::log INFO "Verified sha256: ${tarball}"
     core::summary "    ✓ verified sha256 (${tarball})"
 
     sudo rm -rf /usr/local/go
-    core::run_cmd "Extracting Go ${version}" sudo tar -C /usr/local -xzf "/tmp/${tarball}" || return 1
-    rm "/tmp/${tarball}"
+    if ! core::run_cmd "Extracting Go ${version}" sudo tar -C /usr/local -xzf "${tarball_path}"; then
+      rm -rf "${tmp_dir}"
+      return 1
+    fi
+    rm -rf "${tmp_dir}"
 
     core::summary "    ✓ installed Go ${version} from ${base_url}"
   else
