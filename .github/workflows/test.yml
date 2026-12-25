@@ -100,6 +100,9 @@ jobs:
             -v /tmp/go-cache:/home/testuser/go \
             -v /tmp/dotfiles-logs:/tmp \
             dotfiles-test-ubuntu
+      - name: Fix container permissions
+        if: always()
+        run: sudo chmod -R a+r /tmp/dotfiles-logs /tmp/cargo-cache /tmp/go-cache
       - name: Upload install logs
         if: always()
         uses: actions/upload-artifact@v7
@@ -112,9 +115,6 @@ jobs:
         with:
           name: ubuntu-diagnostics
           path: /tmp/dotfiles-logs/dotfiles-diagnostics/
-      - name: Fix cache permissions
-        if: always()
-        run: sudo chmod -R a+r /tmp/cargo-cache /tmp/go-cache
 
   test-fedora:
     runs-on: ubuntu-latest
@@ -140,6 +140,9 @@ jobs:
             -v /tmp/go-cache:/home/testuser/go \
             -v /tmp/dotfiles-logs:/tmp \
             dotfiles-test-fedora
+      - name: Fix container permissions
+        if: always()
+        run: sudo chmod -R a+r /tmp/dotfiles-logs /tmp/cargo-cache /tmp/go-cache
       - name: Upload install logs
         if: always()
         uses: actions/upload-artifact@v7
@@ -152,6 +155,3 @@ jobs:
         with:
           name: fedora-diagnostics
           path: /tmp/dotfiles-logs/dotfiles-diagnostics/
-      - name: Fix cache permissions
-        if: always()
-        run: sudo chmod -R a+r /tmp/cargo-cache /tmp/go-cache
