@@ -89,7 +89,11 @@ printf '\n══ Phase 1b: Running install.sh again (idempotency check) ══\n
 printf '  ✓ install.sh second run completed without error\n'
 
 # Verify no duplicate managed blocks in .zshrc
-for block_id in fzf zoxide sheldon atuin starship ssh; do
+zshrc_blocks=(fzf zoxide sheldon atuin starship ssh zsh-config)
+if [[ "${OS}" == "mac" ]]; then
+  zshrc_blocks+=(homebrew)
+fi
+for block_id in "${zshrc_blocks[@]}"; do
   count="$(grep -c "BEGIN dotfiles:${block_id}" "${HOME}/.zshrc" 2>/dev/null)" || count=0
   if [[ "${count}" -gt 1 ]]; then
     printf '  ✗ duplicate block: %s (count: %s)\n' "${block_id}" "${count}"
@@ -268,6 +272,7 @@ assert_file_contains "${HOME}/.config/atuin/config.toml" "auto_sync = false"
 
 # Shell init blocks in ~/.zshenv
 assert_file_contains "${HOME}/.zshenv" "BEGIN dotfiles:rust"
+assert_file_contains "${HOME}/.zshenv" "BEGIN dotfiles:golang"
 if [[ "${OS}" == "mac" ]]; then
   assert_file_contains "${HOME}/.zshrc" "BEGIN dotfiles:homebrew"
 fi
@@ -341,7 +346,9 @@ assert_dir_missing "${HOME}/.local/share/sheldon"
 
 # Managed blocks removed from ~/.zshenv
 assert_file_not_contains "${HOME}/.zshenv" "BEGIN dotfiles:rust"
+assert_file_not_contains "${HOME}/.zshenv" "BEGIN dotfiles:golang"
 assert_file_not_contains "${HOME}/.zshenv" "BEGIN dotfiles:python"
+assert_file_not_contains "${HOME}/.zshenv" "BEGIN dotfiles:nodejs"
 if [[ "${OS}" == "mac" ]]; then
   assert_file_not_contains "${HOME}/.zshrc" "BEGIN dotfiles:homebrew"
 fi
