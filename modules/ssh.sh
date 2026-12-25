@@ -166,19 +166,22 @@ if [[ -z "${SSH_AUTH_SOCK:-}" || ! -S "${SSH_AUTH_SOCK}" ]]; then
 fi
 
 # Add key only if not already loaded (avoids passphrase prompt on every shell).
-if ! ssh-add -l 2>/dev/null | grep -q id_ed25519; then
+# ssh-add -l prints the key comment (user@host-date), not the filename.
+_dotfiles_ssh_fingerprint="$(ssh-keygen -lf "${HOME}/.ssh/id_ed25519" 2>/dev/null | awk '{print $2}')"
+if [[ -z "${_dotfiles_ssh_fingerprint}" ]] || ! ssh-add -l 2>/dev/null | grep -qF "${_dotfiles_ssh_fingerprint}"; then
   ssh-add "${HOME}/.ssh/id_ed25519" 2>/dev/null
 fi
+unset _dotfiles_ssh_fingerprint
 AGENT
   chmod 644 "${agent_file}"
   core::log INFO "Wrote ssh-agent auto-start to ${agent_file}"
   core::summary "    ✓ ssh-agent.sh → ~/.config/dotfiles/ssh-agent.sh"
 
   # Ensure key is loaded now (so subsequent modules can use SSH).
-  if [[ -f "${key_file}" ]] && ! ssh-add -l 2>/dev/null | grep -q id_ed25519; then
+  if [[ -f "${key_file}" ]]; then
     # shellcheck source=/dev/null
     source "${agent_file}"
-    core::log INFO "Loaded SSH key into agent for this install session"
+    core::log INFO "Ensured SSH key is loaded into agent for this install session"
     core::summary "    ✓ ssh key loaded into agent (install session)"
   fi
 }
