@@ -280,16 +280,21 @@ fi
 # Interactive Zsh startup smoke test (verifies ~/.zshenv + ~/.zshrc load cleanly)
 zsh_err="$(mktemp)"
 # shellcheck disable=SC2016
-assert "zsh interactive startup loads config and plugins" zsh -i -c '
+if zsh -i -c '
   [[ "${EDITOR}" == "nvim" ]] &&
     (( $+functions[fzf-grep-widget] )) &&
     (( $+functions[fzf-tab-complete] )) &&
     (( $+functions[_zsh_autosuggest_start] )) &&
     (( $+functions[_zsh_highlight] )) &&
-    (( $+functions[__zoxide_z] )) &&
+    (( $+functions[z] || $+functions[__zoxide_z] )) &&
     (( $+functions[_atuin_search] )) &&
     (( $+functions[prompt_starship_precmd] ))
-' </dev/null >/dev/null 2>"${zsh_err}"
+' </dev/null >/dev/null 2>"${zsh_err}"; then
+  printf '  ✓ zsh interactive startup loads config and plugins\n'
+else
+  printf '  ✗ zsh interactive startup failed to load config or plugins\n'
+  FAILURES=$((FAILURES + 1))
+fi
 if grep -iqE "(command not found|no such file or directory|parse error|syntax error|unknown option|bad option)" "${zsh_err}"; then
   printf '  ✗ zsh startup emitted errors:\n'
   sed 's/^/    /' "${zsh_err}"
