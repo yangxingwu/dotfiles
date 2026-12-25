@@ -104,7 +104,7 @@ _nvim::install_muon_from_src() {
   rm -rf "${muon_src}"
   mkdir -p "${_NVIM_SRC_DIR}"
 
-  core::run_cmd "Cloning muon" git clone --quiet https://github.com/annacrombie/muon.git "${muon_src}" || return 1
+  core::run_cmd "Cloning muon" git clone --depth 1 --quiet https://github.com/annacrombie/muon.git "${muon_src}" || return 1
 
   (
     cd "${muon_src}"
@@ -191,6 +191,7 @@ _nvim::install_deps() {
     core::summary "    ✓ neovim npm package already installed"
   else
     core::run_cmd "Installing neovim npm package" fnm exec --using=lts-latest npm install -g neovim || return 1
+    core::summary "    ✓ neovim npm package installed"
   fi
 
   # muon: Meson-compatible build system with LSP support for meson.build files.
@@ -221,11 +222,10 @@ _nvim::install_from_src() {
   rm -rf "${src_dir}"
   mkdir -p "${_NVIM_SRC_DIR}"
 
-  core::run_cmd "Cloning neovim source" git clone https://github.com/neovim/neovim.git "${src_dir}" || return 1
+  core::run_cmd "Cloning neovim source" git clone --depth 1 --branch stable https://github.com/neovim/neovim.git "${src_dir}" || return 1
 
   (
     cd "${src_dir}"
-    core::run_cmd "Checking out stable branch" git checkout stable || exit 1
     core::run_cmd "Building neovim" make CMAKE_BUILD_TYPE=RelWithDebInfo || exit 1
     core::run_cmd "Installing neovim" sudo make install || exit 1
   ) || return 1
@@ -462,7 +462,7 @@ uninstall() {
   fi
 
   # lua 5.1: no make uninstall target; remove known installed files.
-  if [[ -f /usr/local/bin/lua ]] && lua -v 2>&1 | grep -q "Lua 5.1"; then
+  if [[ -f /usr/local/bin/lua ]] && /usr/local/bin/lua -v 2>&1 | grep -q "Lua 5.1"; then
     sudo rm -f /usr/local/bin/lua /usr/local/bin/luac
     sudo rm -f /usr/local/lib/liblua.a
     sudo rm -f /usr/local/include/lua.h /usr/local/include/luaconf.h \
