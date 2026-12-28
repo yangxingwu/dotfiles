@@ -823,12 +823,11 @@ fnm list
 **已配置**:
 - 字体: JetBrainsMono Nerd Font Mono, 大小 13.5
 - 光标: `bar`
+- Option 键: 发送 Alt（`actsAsAlt`），对应 Ghostty 的 `macos-option-as-alt`
 
 Catppuccin Mocha / Latte 不在 Rex 内置主题中，需要手动导入一次，并分别指定到暗色 / 亮色主题槽。步骤见 [`docs/modules/rex.md`](modules/rex.md)。
 
 若机器上已有 DMG 安装的 `/Applications/Rex.app`、且尚未安装 `rex-app` cask，本模块会跳过 cask 安装并给出警告，但仍写入上述 defaults。一次性迁到 cask 的步骤见模块文档。
-
-Option 键保持 Rex 默认。如需修改，到 Settings → Terminal → Keyboard。本模块不改该项。
 
 安装后请重启 Rex，使 defaults 生效。
 
@@ -1135,7 +1134,7 @@ cargo install-update -a
 
 **Q: fzf 的 Alt+C 在 macOS 默认终端不工作？**
 
-macOS 默认终端不发送 Alt 键序列。Rex 的 Option 键在 Settings → Terminal → Keyboard；本模块不改该项。也可使用 iTerm2（Preferences → Profiles → Keys → Option key → Esc+）。
+macOS 默认终端不发送 Alt 键序列。Rex 模块会把 Option 键写成发送 Alt（`actsAsAlt`）。安装后请重启 Rex。也可使用 iTerm2（Preferences → Profiles → Keys → Option key → Esc+）。
 
 **Q: 如何添加新的 SSH 密码文件？**
 

@@ -6,8 +6,8 @@
 
 | Hook | Action |
 |---|---|
-| `install` | Install Homebrew cask `rex-app`, or skip that install with a warning when `/Applications/Rex.app` is already present from a DMG and the cask is not installed; write the three managed scalar defaults below |
-| `uninstall` | Delete only those three managed keys from `com.superlogical.rex` |
+| `install` | Install Homebrew cask `rex-app`, or skip that install with a warning when `/Applications/Rex.app` is already present from a DMG and the cask is not installed; write the four managed scalar defaults below |
+| `uninstall` | Delete only those four managed keys from `com.superlogical.rex` |
 
 Skipping the cask install does not skip writing defaults. A DMG-installed Rex still
 reads `com.superlogical.rex`.
@@ -19,6 +19,12 @@ reads `com.superlogical.rex`.
 | `Workspace.terminalFontName` | string | `JetBrainsMono Nerd Font Mono` |
 | `Workspace.terminalFontPointSize` | float | `13.5` |
 | `Workspace.terminalCursorStyle` | string | `bar` |
+| `Workspace.terminalOptionKeyBehavior` | string | `actsAsAlt` |
+
+`actsAsAlt` is the Rex equivalent of Ghostty's `macos-option-as-alt = true`:
+both Option keys send Alt, so terminal bindings such as fzf Alt+C receive
+ESC sequences. Rex's own default is `automatic`, which composes characters
+from the keyboard layout.
 
 Keys that already match Rex's defaults are left unset. `Workspace.appearance`
 defaults to `system` (Color Scheme = Auto). `Workspace.interfaceStyle` defaults
@@ -71,7 +77,5 @@ imported custom themes live outside the app bundle, so removing
   apply general settings such as font and theme.
 - Sessions, hosts, window layout, Sparkle, server, and sync settings are not
   managed. `uninstall` does not delete the whole defaults domain.
-- The Option key is left at Rex's default. Change it in Settings → Terminal →
-  Keyboard if needed.
 - Do not run `rex do client.setting.*` from the installer: those actions need a
-  running Rex GUI.
+  running Rex GUI. Option-as-Alt is written through UserDefaults instead.

@@ -16,6 +16,9 @@ _REX_APP="/Applications/Rex.app"
 # Scalar defaults that differ from Rex's own defaults.
 # Workspace.appearance and Workspace.interfaceStyle stay unset: Rex already
 # defaults to system (Auto) and useTheme.
+# Option key: actsAsAlt matches Ghostty's macos-option-as-alt = true, so
+# Alt bindings such as fzf Alt+C receive ESC sequences instead of composed
+# characters. Rex's own default is automatic (compose by keyboard layout).
 # Themes are not imported here: Catppuccin Mocha/Latte are imported once
 # by hand in Rex Settings (see docs/modules/rex.md).
 _rex::write_defaults() {
@@ -26,6 +29,8 @@ _rex::write_defaults() {
     Workspace.terminalFontPointSize -float 13.5
   defaults write "${_REX_DEFAULTS_DOMAIN}" \
     Workspace.terminalCursorStyle -string "bar"
+  defaults write "${_REX_DEFAULTS_DOMAIN}" \
+    Workspace.terminalOptionKeyBehavior -string "actsAsAlt"
   core::log INFO "Wrote Rex defaults"
   core::summary "    ✓ defaults → ${_REX_DEFAULTS_DOMAIN}"
 }
@@ -62,5 +67,6 @@ uninstall() {
   _rex::delete_default Workspace.terminalFontName
   _rex::delete_default Workspace.terminalFontPointSize
   _rex::delete_default Workspace.terminalCursorStyle
+  _rex::delete_default Workspace.terminalOptionKeyBehavior
   core::summary "    ✓ removed managed Rex defaults"
 }

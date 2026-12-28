@@ -884,6 +884,7 @@ commands, and read screens through a proper API.
 |---|---|
 | Font | JetBrainsMono Nerd Font Mono, size 13.5 |
 | Cursor | `bar` |
+| Option key | Send Alt (`actsAsAlt`), same role as Ghostty `macos-option-as-alt` |
 
 Catppuccin Mocha / Latte are not built in. Import those themes once by hand and
 assign them to the dark and light slots — see [`docs/modules/rex.md`](modules/rex.md).
@@ -891,9 +892,6 @@ assign them to the dark and light slots — see [`docs/modules/rex.md`](modules/
 If `/Applications/Rex.app` is already installed from a DMG and the `rex-app`
 cask is not, this module skips the cask install, warns, and still writes the
 defaults. One-time migration steps are in the module doc.
-
-The Option key is left at Rex's default. Change it in Settings → Terminal →
-Keyboard if needed. This module does not change that setting.
 
 Restart Rex after install so the new defaults take effect.
 

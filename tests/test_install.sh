@@ -233,6 +233,9 @@ if [[ "${OS}" == "mac" ]]; then
   assert "rex cursor style" test \
     "$(defaults read com.superlogical.rex Workspace.terminalCursorStyle)" = \
     "bar"
+  assert "rex option key sends alt" test \
+    "$(defaults read com.superlogical.rex Workspace.terminalOptionKeyBehavior)" = \
+    "actsAsAlt"
 fi
 
 # Starship (zero-config upstream defaults — must not create starship.toml)
@@ -354,6 +357,8 @@ if [[ "${OS}" == "mac" ]]; then
     rex_key_removed Workspace.terminalFontPointSize
   assert "rex cursor style removed" \
     rex_key_removed Workspace.terminalCursorStyle
+  assert "rex option key removed" \
+    rex_key_removed Workspace.terminalOptionKeyBehavior
 fi
 assert_dir_missing "${HOME}/.config/nvim"
 
