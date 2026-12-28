@@ -586,16 +586,24 @@ The installer configures modern git defaults that eliminate common friction:
 
 ### SSH commit signing
 
-All commits and tags are automatically signed with your SSH key. GitHub shows a
-"Verified" badge on signed commits. No GPG setup required — the same ed25519 key
-used for authentication doubles as your signing key.
+**What it is:** Git commits and tags are signed with your SSH key. GitHub shows
+a "Verified" badge next to signed commits.
+
+**Why SSH instead of GPG:** The SSH key already exists (this project generates
+it automatically). Setup is simpler, and GitHub supports it natively.
+
+Configured automatically:
+- `commit.gpgsign = true` — sign every commit
+- `tag.gpgsign = true` — sign every tag
+- `gpg.format = ssh` — use SSH signatures
+- `user.signingkey = ~/.ssh/id_ed25519.pub` — signing key
+
+The signing key is uploaded to GitHub during install, separately from the
+authentication key. To view it:
 
 ```bash
-# Verify signing is working
-git log --show-signature -1
-
-# View your signing keys on GitHub
 gh ssh-key list
+# Entries with type "signing" are the commit signing keys
 ```
 
 ### Global gitignore
