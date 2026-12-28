@@ -130,7 +130,8 @@ _git::configure_lazygit() {
   mkdir -p "${config_dir}"
   cat >"${config_file}" <<'YAML'
 gui:
-  # Use Nerd Font v3 icons in lazygit UI (pairs with Hack Nerd Font installed by font module)
+  # Use Nerd Font v3 icons in lazygit UI
+  # (pairs with JetBrainsMono Nerd Font installed by font module)
   nerdFontsVersion: "3"
   # Already lazygit's default: detect the terminal's dark/light background.
   # Stated here as documentation, not because anything depends on it.

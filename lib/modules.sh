@@ -7,7 +7,7 @@ IFS=$'\n\t'
 
 DOTFILES_MODULES=(
   homebrew # mac only: .zshrc shellenv (must be first for brew PATH)
-  font-hack-nerd-font
+  font-jetbrains-mono-nerd-font
   ssh       # before git: SSH key needed for git commit signing
   rust      # before git/nvim: cargo for delta, tree-sitter-cli
   golang    # before git/fzf/nvim: go install lazygit, fzf

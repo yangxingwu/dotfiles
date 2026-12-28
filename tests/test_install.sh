@@ -163,7 +163,8 @@ assert_file_contains "${HOME}/.zshenv" "BEGIN dotfiles:nodejs"
 # macOS-only binaries
 if [[ "${OS}" == "mac" ]]; then
   assert "ghostty installed" brew list --cask ghostty
-  assert "font-hack-nerd-font installed" brew list --cask font-hack-nerd-font
+  assert "font-jetbrains-mono-nerd-font installed" \
+    brew list --cask font-jetbrains-mono-nerd-font
 fi
 
 # Git config
