@@ -162,7 +162,7 @@ assert_file_contains "${HOME}/.zshenv" "BEGIN dotfiles:nodejs"
 
 # macOS-only binaries
 if [[ "${OS}" == "mac" ]]; then
-  assert "ghostty installed" brew list --cask ghostty
+  assert "rex-app installed" brew list --cask rex-app
   assert "font-jetbrains-mono-nerd-font installed" \
     brew list --cask font-jetbrains-mono-nerd-font
 fi
@@ -216,11 +216,17 @@ assert_file_contains "${HOME}/.zshrc" "BEGIN dotfiles:ssh"
 assert_command sshpass
 assert_command gh
 
-# Ghostty config (macOS only)
+# Rex defaults (macOS only)
 if [[ "${OS}" == "mac" ]]; then
-  assert_file_exists "${HOME}/.config/ghostty/config"
-  assert_file_contains "${HOME}/.config/ghostty/config" "Hack Nerd Font Mono"
-  assert_file_contains "${HOME}/.config/ghostty/config" "theme = light:Catppuccin Latte,dark:Catppuccin Mocha"
+  assert "rex font name" test \
+    "$(defaults read com.superlogical.rex Workspace.terminalFontName)" = \
+    "JetBrainsMono Nerd Font Mono"
+  assert "rex font size" test \
+    "$(defaults read com.superlogical.rex Workspace.terminalFontPointSize)" \
+    = "13.5"
+  assert "rex cursor style" test \
+    "$(defaults read com.superlogical.rex Workspace.terminalCursorStyle)" = \
+    "bar"
 fi
 
 # Starship (zero-config upstream defaults — must not create starship.toml)
@@ -330,7 +336,15 @@ printf '\n══ Phase 4: Verifying uninstall ══\n'
 
 # Config files removed
 if [[ "${OS}" == "mac" ]]; then
-  assert_file_missing "${HOME}/.config/ghostty/config"
+  rex_key_removed() {
+    ! defaults read com.superlogical.rex "${1}" >/dev/null 2>&1
+  }
+  assert "rex font name removed" \
+    rex_key_removed Workspace.terminalFontName
+  assert "rex font size removed" \
+    rex_key_removed Workspace.terminalFontPointSize
+  assert "rex cursor style removed" \
+    rex_key_removed Workspace.terminalCursorStyle
 fi
 assert_dir_missing "${HOME}/.config/nvim"
 

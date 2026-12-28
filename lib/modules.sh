@@ -21,7 +21,7 @@ DOTFILES_MODULES=(
   sheldon
   atuin # after rust (cargo), after sheldon (replaces its history-substring-search)
   starship
-  ghostty    # after font/sheldon/zoxide/starship: config assumes these are installed
+  rex        # after font/sheldon/zoxide/starship: defaults assume the font is installed
   nvim       # after rust (cargo), golang, git (lazygit), cli-tools (rg, fd)
   zsh-config # last: aliases depend on cli-tools (eza, bat), EDITOR depends on nvim
 )
