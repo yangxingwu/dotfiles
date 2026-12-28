@@ -55,7 +55,7 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 | 模块 | 平台 | 依赖 | 管理内容 |
 |---|---|---|---|
 | `homebrew` | macOS | — | Homebrew shell 环境（.zshrc 块） |
-| `font-hack-nerd-font` | macOS | — | Hack Nerd Font（Homebrew cask） |
+| `font-jetbrains-mono-nerd-font` | macOS | — | JetBrainsMono Nerd Font（Homebrew cask） |
 | `ssh` | all | — | SSH 客户端配置、密钥生成、sshpass 包装、GitHub 公钥 |
 | `rust` | all | — | 经 rustup 安装的 Rust 工具链 |
 | `golang` | all | — | 来自 go.dev 的 Go 工具链（含 sha256 校验） |
@@ -68,7 +68,7 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 | `sheldon` | all | rust | zsh 插件管理器 + 精选插件 |
 | `atuin` | all | rust | Atuin shell 历史记录（模糊搜索） |
 | `starship` | all | rust | Starship 提示符（上游 ANSI-16 默认配色） |
-| `ghostty` | macOS | — | Ghostty 终端模拟器 + 配置 |
+| `rex` | macOS | — | Rex 终端模拟器 + 标量 defaults |
 | `nvim` | all | rust, golang, git, cli-tools, python, nodejs | Neovim + LazyVim 配置 |
 | `zsh-config` | all | cli-tools | shell 环境、历史、选项、eza/bat 别名 |
 
@@ -82,7 +82,7 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 2. **语言工具链** —— 先 `rust`，再 `golang`。`rust` 是大多数工具的基石:`cli-tools`、`sheldon`、`atuin`、`starship`、`nodejs` 里用的 `fnm`、以及 `nvim` 里的 `tree-sitter-cli` 都由 cargo 构建。
 3. **核心工具** —— `git`（需要 ssh + rust + golang）、`cli-tools`、`python`、`nodejs`。
 4. **Shell 体验** —— `fzf`、`zoxide`、`sheldon`、`atuin`、`starship`。
-5. **编辑器 / 终端** —— `ghostty`、`nvim`（最重——依赖 rust、golang、git、cli-tools、python、nodejs）。
+5. **编辑器 / 终端** —— `rex`、`nvim`（最重——依赖 rust、golang、git、cli-tools、python、nodejs）。
 6. **Shell 收尾** —— `zsh-config`（其别名假设已有 `eza`/`bat`，其 `EDITOR` 假设已有 `nvim`，故放最后）。
 
 上表「依赖」列列出的是**安装时会检查的硬依赖**（通过每个模块的 `MODULE_DEPS`）。如果所需模块尚未安装，依赖它的模块会被跳过并报错。这一点在使用 `--only` 时尤其重要:记得把依赖一并带上，例如
@@ -104,7 +104,7 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 ./install.sh --only ssh,git,rust
 
 # 跳过指定模块
-./install.sh --skip ghostty,font-hack-nerd-font
+./install.sh --skip rex,font-jetbrains-mono-nerd-font
 
 # 显示完整命令输出（包管理器、编译器等）
 ./install.sh --verbose
@@ -184,7 +184,7 @@ git pull
 重跑 `install.sh` 是幂等的，会把**所有受管配置**刷新为仓库当前的版本:
 
 - 受管 shell 块（`# BEGIN/END dotfiles:*`）会被重写
-- 配置文件（bat、fzf、lazygit、ghostty、git、SSH 默认项……）会被覆盖
+- 配置文件（bat、fzf、lazygit、git、SSH 默认项……）以及 Rex defaults 会被覆盖
 - 外部配置会拉取到最新:Neovim 配置仓库、sheldon 插件
 
 用 `--only` 可只刷新单个模块，例如 `./install.sh --only starship`。

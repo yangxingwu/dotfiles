@@ -866,32 +866,46 @@ enter a directory containing a `.node-version` or `.nvmrc` file.
 
 ## Terminal and Editor
 
-### Ghostty (macOS only)
+### Rex (macOS only)
 
-**What it is:** A fast, GPU-accelerated terminal emulator built with Zig. Native
-macOS app with excellent font rendering and low input latency.
+**What it is:** [Rex](https://www.superlogical.com/rex) is a macOS terminal
+emulator with a built-in multiplexer. This module installs the Homebrew cask
+`rex-app` and writes scalar UserDefaults.
 
-**Why this tool:** Ghostty combines the speed of GPU rendering with native
-platform integration. It supports ligatures, Nerd Font icons, and ships with
-built-in catppuccin themes for both light and dark backgrounds.
+**Why this tool:** Rex combines a native terminal built on libghostty — the
+same core as Ghostty — with a powerful multiplexer. Sessions run on a Rex
+server, so panes and history survive disconnects and restarts. The `rex` CLI
+and built-in agent skill also let scripts and coding agents open panes, type
+commands, and read screens through a proper API.
 
 **Configuration applied:**
 
 | Setting | Value |
 |---|---|
-| Theme | `light:Catppuccin Latte,dark:Catppuccin Mocha` (follows macOS appearance) |
-| Font | Hack Nerd Font Mono, size 15 |
-| macOS Option key | Treated as Alt (for Alt+C and other bindings) |
+| Font | JetBrainsMono Nerd Font Mono, size 13.5 |
+| Cursor | `bar` |
 
-**Config location:** `~/.config/ghostty/config`
+Catppuccin Mocha / Latte are not built in. Import those themes once by hand and
+assign them to the dark and light slots — see [`docs/modules/rex.md`](modules/rex.md).
+
+If `/Applications/Rex.app` is already installed from a DMG and the `rex-app`
+cask is not, this module skips the cask install, warns, and still writes the
+defaults. One-time migration steps are in the module doc.
+
+The Option key is left at Rex's default. Change it in Settings → Terminal →
+Keyboard if needed. This module does not change that setting.
+
+Restart Rex after install so the new defaults take effect.
+
+**Config location:** UserDefaults domain `com.superlogical.rex`
 
 ---
 
 ### Terminal multiplexing
 
-**Terminal multiplexing** is provided by Rex's built-in multiplexer. Rex is not
-managed by this repo — see its official documentation for sessions, windows and
-panes.
+**Terminal multiplexing** is provided by Rex's built-in multiplexer. This repo
+manages Rex installation and the scalar defaults described above; see Rex's
+official documentation for sessions, windows and panes.
 
 ---
 
@@ -1047,7 +1061,7 @@ something no probe can: because the cells in your scrollback store "colour index
 
 | Tool | How it adapts |
 |---|---|
-| Ghostty | `theme = light:Catppuccin Latte,dark:Catppuccin Mocha` — follows the macOS appearance |
+| Rex | Follows the system appearance by default; assign Catppuccin Latte / Mocha to the light/dark slots by hand |
 | bat | `--theme-dark` / `--theme-light` with `--theme=auto` (the default) probing via OSC 11 |
 | delta | `[delta "dark"]` / `[delta "light"]` syntax themes, selected by probing (delta >= 0.24.0) |
 | lazygit | Upstream's own dark/light themes, switched live (lazygit >= 0.66.0); passes the mode to delta via `{{colorScheme}}` |
@@ -1095,7 +1109,7 @@ Running `./install.sh` again updates them idempotently.
 | `~/.config/dotfiles/ssh-wrapper.sh` | ssh | ssh() wrapper function for sshpass |
 | `~/.config/atuin/config.toml` | atuin | Sync disabled, local history only |
 | `~/.config/bat/config` | cli-tools | `--theme-dark` / `--theme-light` (Catppuccin Mocha / Latte) |
-| `~/.config/ghostty/config` | ghostty | Theme, font, macOS option key (macOS only) |
+| `com.superlogical.rex` (UserDefaults) | rex | Font, size, cursor (macOS only) |
 | `~/.config/git/ignore` | git | Global gitignore (OS/editor artifacts) |
 | `$(lazygit --print-config-dir)/config.yml` | git | Nerd Font icons, `gui.colorScheme`, delta diff renderer (macOS: `~/Library/Application Support/lazygit/`) |
 | `~/.config/nvim/` | nvim | LazyVim configuration (cloned repo) |
@@ -1152,7 +1166,7 @@ git pull
 ./install.sh --only git,nvim
 
 # Install everything except certain modules
-./install.sh --skip ghostty,font-hack-nerd-font
+./install.sh --skip rex,font-jetbrains-mono-nerd-font
 
 # List modules with platform and install status
 ./install.sh --list
@@ -1200,7 +1214,7 @@ See the project README for full details on each mirror configuration.
 Modules run in dependency order. The full sequence is:
 
 1. homebrew (macOS only)
-2. font-hack-nerd-font (macOS only)
+2. font-jetbrains-mono-nerd-font (macOS only)
 3. ssh
 4. rust
 5. golang
@@ -1213,7 +1227,7 @@ Modules run in dependency order. The full sequence is:
 12. sheldon
 13. atuin
 14. starship
-15. ghostty (macOS only)
+15. rex (macOS only)
 16. nvim
 17. zsh-config
 

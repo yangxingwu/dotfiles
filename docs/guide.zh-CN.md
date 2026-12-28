@@ -814,25 +814,32 @@ fnm list
 
 ## 6. 终端与编辑器
 
-### Ghostty （终端模拟器，仅 macOS）
+### Rex （终端模拟器，仅 macOS）
 
-**是什么**: [Ghostty](https://ghostty.org/) 是一个用 Zig 编写的现代终端模拟器，注重速度和正确性。
+**是什么**: [Rex](https://www.superlogical.com/rex) 是带内置 multiplexer 的 macOS 终端模拟器。本模块安装 Homebrew cask `rex-app`，并写入标量 UserDefaults。
 
-**为什么选它**: GPU 加速渲染；原生 macOS 体验；配置简洁；支持 Nerd Font。
+**为什么选它**: 原生终端基于 libghostty（与 Ghostty 同一套核心），并内置强大的 multiplexer；session 跑在 Rex server 上，断开或重启后 pane 与历史仍可恢复；`rex` CLI 与内置 agent skill 让脚本和 coding agent 能通过正式 API 开 pane、输入命令、读取屏幕。
 
 **已配置**:
-- 字体: Hack Nerd Font Mono, 大小 15
-- 主题: `light:Catppuccin Latte,dark:Catppuccin Mocha`（跟随 macOS 外观）
-- macOS Option 键: 作为 Alt 使用（支持 Alt+C 等快捷键）
+- 字体: JetBrainsMono Nerd Font Mono, 大小 13.5
+- 光标: `bar`
 
-**配置文件位置**:
-- `~/.config/ghostty/config`
+Catppuccin Mocha / Latte 不在 Rex 内置主题中，需要手动导入一次，并分别指定到暗色 / 亮色主题槽。步骤见 [`docs/modules/rex.md`](modules/rex.md)。
+
+若机器上已有 DMG 安装的 `/Applications/Rex.app`、且尚未安装 `rex-app` cask，本模块会跳过 cask 安装并给出警告，但仍写入上述 defaults。一次性迁到 cask 的步骤见模块文档。
+
+Option 键保持 Rex 默认。如需修改，到 Settings → Terminal → Keyboard。本模块不改该项。
+
+安装后请重启 Rex，使 defaults 生效。
+
+**配置位置**:
+- UserDefaults domain `com.superlogical.rex`
 
 ---
 
 ### 终端复用
 
-**终端复用**由 Rex 内置的 multiplexer 承担。Rex 不由本 repo 管理，session、window 与 pane 的用法见其官方文档。
+**终端复用**由 Rex 内置的 multiplexer 承担。本 repo 管理 Rex 的安装与上一节所述标量 defaults；session、window 与 pane 的用法见其官方文档。
 
 ---
 
@@ -956,7 +963,7 @@ Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 
 | 工具 | 自适应方式 |
 |---|---|
-| ghostty | `theme = light:Catppuccin Latte,dark:Catppuccin Mocha`，跟随 macOS 外观 |
+| Rex | 默认跟随系统外观；亮/暗主题槽需手动指定 Catppuccin Latte / Mocha |
 | bat | `--theme-dark` / `--theme-light`，由默认的 `--theme=auto` 经 OSC 11 探测后选择 |
 | delta | `[delta "dark"]` / `[delta "light"]` 两套语法主题，探测后选择（delta >= 0.24.0）|
 | lazygit | 使用上游自带的亮/暗主题并实时切换（lazygit >= 0.66.0），并通过 `{{colorScheme}}` 把判断传给 delta |
@@ -1001,7 +1008,7 @@ Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 | `~/.config/sheldon/plugins.toml` | sheldon | 插件声明 |
 | `~/.config/atuin/config.toml` | atuin | atuin 配置（sync 关闭） |
 | `~/.config/bat/config` | cli-tools | bat 亮/暗主题（Catppuccin Mocha / Latte） |
-| `~/.config/ghostty/config` | ghostty | 终端配置（仅 macOS） |
+| `com.superlogical.rex`（UserDefaults） | rex | 字体、字号、光标（仅 macOS） |
 | `$(lazygit --print-config-dir)/config.yml` | git | lazygit 配置（macOS 为 `~/Library/Application Support/lazygit/`） |
 | `~/.config/git/ignore` | git | 全局 gitignore |
 | `~/.config/nvim/` | nvim | Neovim 配置仓库 |
@@ -1048,7 +1055,7 @@ git pull
 ./install.sh --only git,ssh,rust
 
 # 跳过指定模块
-./install.sh --skip nvim,ghostty
+./install.sh --skip nvim,rex
 
 # 查看所有模块及安装状态
 ./install.sh --list
@@ -1090,9 +1097,9 @@ git pull
 模块按依赖关系排列，顺序固定：
 
 ```
-homebrew → font-hack-nerd-font → ssh → rust → golang → git →
+homebrew → font-jetbrains-mono-nerd-font → ssh → rust → golang → git →
 cli-tools → python → nodejs → fzf → zoxide → sheldon → atuin →
-starship → ghostty → nvim → zsh-config
+starship → rex → nvim → zsh-config
 ```
 
 `--only` 和 `--skip` 不改变执行顺序，只决定哪些模块参与运行。
@@ -1128,7 +1135,7 @@ cargo install-update -a
 
 **Q: fzf 的 Alt+C 在 macOS 默认终端不工作？**
 
-macOS 默认终端不发送 Alt 键序列。使用 Ghostty（本项目已配置 Option-as-Alt）或 iTerm2（Preferences → Profiles → Keys → Option key → Esc+）。
+macOS 默认终端不发送 Alt 键序列。Rex 的 Option 键在 Settings → Terminal → Keyboard；本模块不改该项。也可使用 iTerm2（Preferences → Profiles → Keys → Option key → Esc+）。
 
 **Q: 如何添加新的 SSH 密码文件？**
 

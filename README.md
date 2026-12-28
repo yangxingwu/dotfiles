@@ -58,7 +58,7 @@ After bootstrap, run `./install.sh` to install modules.
 | Module | Platform | Depends on | What it manages |
 |---|---|---|---|
 | `homebrew` | macOS | — | Homebrew shell environment (.zshrc block) |
-| `font-hack-nerd-font` | macOS | — | Hack Nerd Font (Homebrew cask) |
+| `font-jetbrains-mono-nerd-font` | macOS | — | JetBrainsMono Nerd Font (Homebrew cask) |
 | `ssh` | all | — | SSH client config, key generation, sshpass wrapper, GitHub pubkey |
 | `rust` | all | — | Rust toolchain via rustup |
 | `golang` | all | — | Go toolchain from go.dev (sha256-verified) |
@@ -71,7 +71,7 @@ After bootstrap, run `./install.sh` to install modules.
 | `sheldon` | all | rust | zsh plugin manager + curated plugins |
 | `atuin` | all | rust | Atuin shell history with fuzzy search |
 | `starship` | all | rust | Starship prompt (upstream ANSI-16 defaults) |
-| `ghostty` | macOS | — | Ghostty terminal emulator + config |
+| `rex` | macOS | — | Rex terminal emulator + scalar defaults |
 | `nvim` | all | rust, golang, git, cli-tools, python, nodejs | Neovim + LazyVim configuration |
 | `zsh-config` | all | cli-tools | Shell environment, history, options, eza/bat aliases |
 
@@ -90,7 +90,7 @@ ones. The layering is:
    `fnm` used by `nodejs`, and `tree-sitter-cli` in `nvim` are all built with cargo.
 3. **Core tools** — `git` (needs ssh + rust + golang), `cli-tools`, `python`, `nodejs`.
 4. **Shell UX** — `fzf`, `zoxide`, `sheldon`, `atuin`, `starship`.
-5. **Editor / terminal** — `ghostty`, `nvim` (the heaviest — it depends on rust,
+5. **Editor / terminal** — `rex`, `nvim` (the heaviest — it depends on rust,
    golang, git, cli-tools, python, and nodejs).
 6. **Shell glue last** — `zsh-config` (its aliases assume `eza`/`bat`, its `EDITOR`
    assumes `nvim`).
@@ -118,7 +118,7 @@ in the correct order.
 ./install.sh --only ssh,git,rust
 
 # Skip specific modules
-./install.sh --skip ghostty,font-hack-nerd-font
+./install.sh --skip rex,font-jetbrains-mono-nerd-font
 
 # Show full command output (package manager, compiler, etc.)
 ./install.sh --verbose
@@ -205,7 +205,7 @@ Re-running `install.sh` is idempotent and refreshes **all managed configuration*
 match the current repo:
 
 - Managed shell blocks (`# BEGIN/END dotfiles:*`) are rewritten
-- Config files (bat, fzf, lazygit, ghostty, git, SSH defaults, …) are overwritten
+- Config files (bat, fzf, lazygit, git, SSH defaults, …) and Rex defaults are overwritten
 - External configs are pulled to latest: the Neovim config repo and sheldon plugins
 
 Use `--only` to refresh a single module, e.g. `./install.sh --only starship`.
