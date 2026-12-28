@@ -6,24 +6,23 @@ set -euo pipefail
 IFS=$'\n\t'
 
 DOTFILES_MODULES=(
-  homebrew # mac only: .zshrc shellenv (must be first for brew PATH)
-  font-jetbrains-mono-nerd-font
-  ssh       # before git: SSH key needed for git commit signing
-  rust      # before git/nvim: cargo for delta, tree-sitter-cli
-  golang    # before git/fzf/nvim: go install lazygit, fzf
-  git       # after ssh/rust/golang: needs SSH key, cargo, go
-  cli-tools # after rust/golang: cargo tools; before fzf: fzf preview uses bat/fd
-  python    # after cli-tools: no hard deps; before fzf: logical grouping
-  nodejs    # after rust (cargo install fnm); before nvim (npm install -g neovim)
-  fzf       # before zoxide: zi interactive mode uses fzf
-  # before sheldon: sheldon's fzf-tab plugin requires the fzf binary
-  zoxide
-  sheldon
-  atuin # after rust (cargo), after sheldon (replaces its history-substring-search)
-  starship
-  rex        # after font/sheldon/zoxide/starship: defaults assume the font is installed
-  nvim       # after rust (cargo), golang, git (lazygit), cli-tools (rg, fd)
-  zsh-config # last: aliases depend on cli-tools (eza, bat), EDITOR depends on nvim
+  homebrew                      # mac only: .zshrc shellenv (must be first for brew PATH)
+  font-jetbrains-mono-nerd-font # mac only; before rex
+  ssh                           # before git: SSH key needed for git commit signing
+  rust                          # before git/nvim: cargo for delta, tree-sitter-cli
+  golang                        # before git/fzf/nvim: go install lazygit, fzf
+  git                           # after ssh/rust/golang: needs SSH key, cargo, go
+  cli-tools                     # after rust/golang: cargo tools; before fzf: preview uses bat/fd
+  python                        # after cli-tools: no hard deps; before fzf: logical grouping
+  nodejs                        # after rust (cargo install fnm); before nvim npm install -g neovim
+  fzf                           # before zoxide (zi) and sheldon (fzf-tab)
+  zoxide                        # after fzf: zi interactive mode uses fzf
+  sheldon                       # after rust (cargo) and fzf (fzf-tab); before atuin
+  atuin                         # after rust (cargo) and sheldon; replaces history-substring-search
+  starship                      # after rust (cargo)
+  rex                           # after font: defaults assume the font is installed
+  nvim                          # after rust (cargo), golang, git (lazygit), cli-tools (rg, fd)
+  zsh-config                    # last: aliases need cli-tools (eza, bat); EDITOR needs nvim
 )
 
 # DOTFILES_SELECTED_MODULES — modules actually scheduled for this run, in
