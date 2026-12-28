@@ -37,6 +37,8 @@ jobs:
         run: shellcheck install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
       - name: Format check (shfmt)
         run: shfmt -d install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
+      - name: Line length (100 columns)
+        run: python3 tests/check_line_length.py
 
   test-macos:
     runs-on: macos-latest

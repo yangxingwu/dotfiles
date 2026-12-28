@@ -76,7 +76,8 @@ _cli::install_cargo_tools() {
       core::log INFO "Already installed: ${_CLI_CARGO_BINARIES[${i}]}"
       core::summary "    ✓ ${_CLI_CARGO_BINARIES[${i}]} already installed"
     else
-      core::run_cmd "Installing ${_CLI_CARGO_CRATES[${i}]}" cargo install --locked "${_CLI_CARGO_CRATES[${i}]}" || return 1
+      core::run_cmd "Installing ${_CLI_CARGO_CRATES[${i}]}" \
+        cargo install --locked "${_CLI_CARGO_CRATES[${i}]}" || return 1
       core::summary "    ✓ ${_CLI_CARGO_BINARIES[${i}]} installed via cargo"
     fi
   done
@@ -101,7 +102,8 @@ _cli::configure_bat() {
     "--theme-dark=\"${_CLI_BAT_THEME_DARK}\"" \
     "--theme-light=\"${_CLI_BAT_THEME_LIGHT}\"" >"${config_file}"
   core::log INFO "Wrote bat config: ${config_file}"
-  core::summary "    ✓ bat config → ${config_file} (auto: ${_CLI_BAT_THEME_DARK} / ${_CLI_BAT_THEME_LIGHT})"
+  core::summary \
+    "    ✓ bat config → ${config_file} (auto: ${_CLI_BAT_THEME_DARK} / ${_CLI_BAT_THEME_LIGHT})"
 }
 
 # Populate tealdeer page cache for offline usage.

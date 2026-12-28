@@ -39,7 +39,8 @@ DOTFILES_SELECTED_MODULES=("${DOTFILES_MODULES[@]}")
 # timestamp comes from the status file written by core::module_installed; it is
 # refreshed on every successful install, so it reflects the most recent
 # install/update time.
-# shellcheck disable=SC2154  # DOTFILES_ROOT (entrypoint) and _CORE_STATUS_FILE (core.sh) are set before this runs
+# DOTFILES_ROOT (entrypoint) and _CORE_STATUS_FILE (core.sh) are set before this runs.
+# shellcheck disable=SC2154
 modules::list_modules() {
   local total=${#DOTFILES_MODULES[@]} installed=0
   local name platform ts disp
@@ -76,7 +77,8 @@ modules::list_modules() {
     fi
   done
 
-  printf 'Modules (%d / %d installed) — ✓ shows the last install/update time\n\n' "${installed}" "${total}"
+  printf 'Modules (%d / %d installed) — ✓ shows the last install/update time\n\n' \
+    "${installed}" "${total}"
   printf '  %-20s %-9s %s\n' "MODULE" "PLATFORM" "STATUS"
   local row
   for row in "${rows[@]}"; do

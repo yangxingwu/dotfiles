@@ -63,7 +63,8 @@ TOML
   core::log INFO "Wrote sheldon config → ${_SHELDON_CONFIG}"
 
   core::run_cmd "Locking sheldon plugins" sheldon lock --update || return 1
-  core::summary "    ✓ plugins: zsh-completions, fzf-tab, zsh-safe-rm, zsh-autosuggestions, zsh-syntax-highlighting"
+  core::summary "    ✓ plugins: zsh-completions, fzf-tab, zsh-safe-rm,"
+  core::summary "    ✓ plugins: zsh-autosuggestions, zsh-syntax-highlighting"
 
   # Content is single-quoted: written literally to .zshrc, expanded by zsh at login.
   # compinit runs inline via plugins.toml (after zsh-completions, before fzf-tab).

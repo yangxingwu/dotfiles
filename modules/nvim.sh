@@ -41,7 +41,9 @@ _nvim::install_lua51_from_src() {
 
   mkdir -p "${_NVIM_SRC_DIR}"
   # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
-  core::run_cmd "Downloading Lua ${_NVIM_LUA_VERSION}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz" || return 1
+  core::run_cmd "Downloading Lua ${_NVIM_LUA_VERSION}" \
+    curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+    "${url}" -o "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz" || return 1
   tar -xzf "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz" -C "${_NVIM_SRC_DIR}"
   rm -f "${_NVIM_SRC_DIR}/lua-${_NVIM_LUA_VERSION}.tar.gz"
 
@@ -82,7 +84,10 @@ _nvim::install_luarocks_from_src() {
 
   mkdir -p "${_NVIM_SRC_DIR}"
   # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
-  core::run_cmd "Downloading luarocks ${_NVIM_LUAROCKS_VERSION}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz" || return 1
+  core::run_cmd "Downloading luarocks ${_NVIM_LUAROCKS_VERSION}" \
+    curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+    "${url}" -o "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz" ||
+    return 1
   tar -xzf "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz" -C "${_NVIM_SRC_DIR}"
   rm -f "${_NVIM_SRC_DIR}/luarocks-${_NVIM_LUAROCKS_VERSION}.tar.gz"
 
@@ -104,14 +109,17 @@ _nvim::install_muon_from_src() {
   rm -rf "${muon_src}"
   mkdir -p "${_NVIM_SRC_DIR}"
 
-  core::run_cmd "Cloning muon" git clone --depth 1 --quiet https://github.com/annacrombie/muon.git "${muon_src}" || return 1
+  core::run_cmd "Cloning muon" \
+    git clone --depth 1 --quiet https://github.com/annacrombie/muon.git "${muon_src}" ||
+    return 1
 
   (
     cd "${muon_src}"
     # Stage 1: bootstrap binary
     core::run_cmd "Bootstrapping muon" ./bootstrap.sh build || exit 1
     # Stage 2: build final binary and install to ~/.local
-    core::run_cmd "Configuring muon" build/muon-bootstrap setup -Dprefix="${HOME}/.local" build || exit 1
+    core::run_cmd "Configuring muon" \
+      build/muon-bootstrap setup -Dprefix="${HOME}/.local" build || exit 1
     core::run_cmd "Compiling muon" build/muon-bootstrap -C build samu || exit 1
     core::run_cmd "Installing muon" build/muon -C build install || exit 1
   ) || return 1
@@ -190,7 +198,8 @@ _nvim::install_deps() {
     core::log INFO "neovim npm package already installed"
     core::summary "    ✓ neovim npm package already installed"
   else
-    core::run_cmd "Installing neovim npm package" fnm exec --using=lts-latest npm install -g neovim || return 1
+    core::run_cmd "Installing neovim npm package" \
+      fnm exec --using=lts-latest npm install -g neovim || return 1
     core::summary "    ✓ neovim npm package installed"
   fi
 
@@ -222,7 +231,9 @@ _nvim::install_from_src() {
   rm -rf "${src_dir}"
   mkdir -p "${_NVIM_SRC_DIR}"
 
-  core::run_cmd "Cloning neovim source" git clone --depth 1 --branch stable https://github.com/neovim/neovim.git "${src_dir}" || return 1
+  core::run_cmd "Cloning neovim source" \
+    git clone --depth 1 --branch stable https://github.com/neovim/neovim.git "${src_dir}" ||
+    return 1
 
   (
     cd "${src_dir}"
@@ -269,8 +280,10 @@ _nvim::install_nvim() {
     fi
 
     if [[ -z "${pkg_semver}" ]] || ! core::version_ge "${pkg_semver}" "${min_version}"; then
-      core::run_cmd "Installing software-properties-common" sudo apt-get install -y software-properties-common || return 1
-      core::run_cmd "Adding neovim PPA" sudo add-apt-repository -y ppa:neovim-ppa/unstable || return 1
+      core::run_cmd "Installing software-properties-common" \
+        sudo apt-get install -y software-properties-common || return 1
+      core::run_cmd "Adding neovim PPA" \
+        sudo add-apt-repository -y ppa:neovim-ppa/unstable || return 1
     fi
   fi
 
@@ -286,7 +299,8 @@ _nvim::install_nvim() {
     fi
 
     if [[ -z "${pkg_semver}" ]] || ! core::version_ge "${pkg_semver}" "${min_version}"; then
-      core::log INFO "Repo neovim (${pkg_version:-not available}) < ${min_version}, building from source"
+      core::log INFO \
+        "Repo neovim (${pkg_version:-not available}) < ${min_version}, building from source"
       _nvim::install_from_src || return 1
       return 0
     fi
@@ -339,7 +353,8 @@ _nvim::headless_init() {
   local current
   current="$(nvim --version | head -1 | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')"
   if ! core::version_ge "${current}" "0.11.2"; then
-    core::log ERROR "Neovim ${current} too old for LazyVim (need >= 0.11.2) — skipping headless init"
+    core::log ERROR \
+      "Neovim ${current} too old for LazyVim (need >= 0.11.2) — skipping headless init"
     return 1
   fi
 
@@ -353,7 +368,10 @@ _nvim::headless_init() {
   for i in {1..3}; do
     core::run_cmd "Restoring Lazy plugins" nvim --headless "+Lazy! restore" +qa
     if nvim --headless \
-      +'lua for _, p in pairs(require("lazy.core.config").plugins) do if not p._.installed then vim.cmd("cquit 1") end end' \
+      +'lua
+for _, p in pairs(require("lazy.core.config").plugins) do
+  if not p._.installed then vim.cmd("cquit 1") end
+end' \
       +qa >/dev/null 2>&1; then
       break
     fi
@@ -500,8 +518,12 @@ uninstall() {
   #     install-time backups (see _nvim::clone_config) live alongside these.
   #
   # For a full wipe: rm -rf ~/.local/share/nvim ~/.local/state/nvim ~/.cache/nvim
-  core::log INFO "Retained dep binaries: shfmt, shellcheck, tree-sitter-cli, pynvim, neovim npm (+ muon/neovim if pkg-managed)"
+  core::log INFO \
+    "Retained dep binaries: shfmt, shellcheck, tree-sitter-cli, pynvim, neovim npm"
+  core::log INFO "Retained muon/neovim binaries when they came from the package manager"
   core::log INFO "Retained nvim data: ~/.local/share/nvim, ~/.local/state/nvim, ~/.cache/nvim"
-  core::summary "    — retained dep binaries: shfmt, shellcheck, tree-sitter-cli, pynvim, neovim npm (+ muon/neovim if pkg-managed)"
+  core::summary \
+    "    — retained dep binaries: shfmt, shellcheck, tree-sitter-cli, pynvim, neovim npm"
+  core::summary "    — retained muon/neovim binaries when they came from the package manager"
   core::summary "    — retained nvim data: ~/.local/share/nvim, ~/.local/state/nvim, ~/.cache/nvim"
 }

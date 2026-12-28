@@ -26,11 +26,14 @@ _ssh::install_packages() {
       core::run_cmd "Adding GitHub CLI APT repository" bash -c '
         (type -p wget >/dev/null || (sudo apt update && sudo apt install wget -y)) &&
         sudo mkdir -p -m 755 /etc/apt/keyrings &&
-        out=$(mktemp) && wget -nv -O"${out}" https://cli.github.com/packages/githubcli-archive-keyring.gpg &&
+        out=$(mktemp) &&
+        wget -nv -O"${out}" https://cli.github.com/packages/githubcli-archive-keyring.gpg &&
         cat "${out}" | sudo tee /etc/apt/keyrings/githubcli-archive-keyring.gpg >/dev/null &&
         rm -f "${out}" &&
         sudo chmod go+r /etc/apt/keyrings/githubcli-archive-keyring.gpg &&
-        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" |
+        echo "deb [arch=$(dpkg --print-architecture)" \
+          "signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg]" \
+          "https://cli.github.com/packages stable main" |
         sudo tee /etc/apt/sources.list.d/github-cli.list >/dev/null &&
         sudo apt update
       ' || return 1
@@ -41,10 +44,17 @@ _ssh::install_packages() {
       # Try dnf5 first (Fedora 41+), fall back to dnf4 (Fedora 40 and below).
       if dnf5 --version >/dev/null 2>&1; then
         # https://github.com/cli/cli/blob/trunk/docs/install_linux.md#dnf5
-        core::run_cmd "Adding GitHub CLI DNF repository" bash -c 'sudo dnf install -y dnf5-plugins && sudo dnf config-manager addrepo --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo' || return 1
+        core::run_cmd "Adding GitHub CLI DNF repository" bash -c '
+          sudo dnf install -y dnf5-plugins &&
+          sudo dnf config-manager addrepo \
+            --from-repofile=https://cli.github.com/packages/rpm/gh-cli.repo
+        ' || return 1
       else
         # https://github.com/cli/cli/blob/trunk/docs/install_linux.md#dnf4
-        core::run_cmd "Adding GitHub CLI DNF repository" bash -c "sudo dnf install -y 'dnf-command(config-manager)' && sudo dnf config-manager --add-repo https://cli.github.com/packages/rpm/gh-cli.repo" || return 1
+        core::run_cmd "Adding GitHub CLI DNF repository" bash -c "
+          sudo dnf install -y 'dnf-command(config-manager)' &&
+          sudo dnf config-manager --add-repo https://cli.github.com/packages/rpm/gh-cli.repo
+        " || return 1
       fi
     fi
     # gh-cli repo requires explicit --repo flag per official docs.
@@ -67,7 +77,8 @@ _ssh::setup_dirs_and_config() {
 
   mkdir -p "${ssh_dir}" "${ssh_dir}/passwords" "${ssh_dir}/sockets" "${ssh_config_dir}"
   chmod 700 "${ssh_dir}" "${ssh_dir}/passwords" "${ssh_dir}/sockets" "${ssh_config_dir}"
-  core::log INFO "Ensured directory structure: ~/.ssh, ~/.ssh/{passwords,sockets,config.d} (mode 700)"
+  core::log INFO \
+    "Ensured directory structure: ~/.ssh, ~/.ssh/{passwords,sockets,config.d} (mode 700)"
   core::summary "    ✓ directories: ~/.ssh, ~/.ssh/{passwords,sockets,config.d} (mode 700)"
 
   # Create config file if absent (user may already have one).
@@ -121,7 +132,8 @@ _ssh::generate_key() {
     fi
     local comment
     comment="$(whoami)@$(hostname -s)-$(date +%Y%m%d)"
-    core::run_cmd "Generating SSH key" ssh-keygen -t ed25519 -C "${comment}" -f "${key_file}" -N "" -a 64 || return 1
+    core::run_cmd "Generating SSH key" \
+      ssh-keygen -t ed25519 -C "${comment}" -f "${key_file}" -N "" -a 64 || return 1
     core::log INFO "Generated SSH key: ${key_file}"
     core::summary "    ✓ generated key: ~/.ssh/id_ed25519 (${comment})"
   fi
@@ -167,8 +179,11 @@ fi
 
 # Add key only if not already loaded (avoids passphrase prompt on every shell).
 # ssh-add -l prints the key comment (user@host-date), not the filename.
-_dotfiles_ssh_fingerprint="$(ssh-keygen -lf "${HOME}/.ssh/id_ed25519" 2>/dev/null | awk '{print $2}')"
-if [[ -z "${_dotfiles_ssh_fingerprint}" ]] || ! ssh-add -l 2>/dev/null | grep -qF "${_dotfiles_ssh_fingerprint}"; then
+_dotfiles_ssh_fingerprint="$(
+  ssh-keygen -lf "${HOME}/.ssh/id_ed25519" 2>/dev/null | awk '{print $2}'
+)"
+if [[ -z "${_dotfiles_ssh_fingerprint}" ]] ||
+  ! ssh-add -l 2>/dev/null | grep -qF "${_dotfiles_ssh_fingerprint}"; then
   ssh-add "${HOME}/.ssh/id_ed25519" 2>/dev/null
 fi
 unset _dotfiles_ssh_fingerprint

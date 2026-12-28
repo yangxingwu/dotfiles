@@ -9,7 +9,8 @@ FAILURES=0
 
 # Create diagnostics directory early so it exists even if tests fail before Phase 2b.
 mkdir -p /tmp/dotfiles-diagnostics
-printf 'diagnostics will be written here if tests reach Phase 2b\n' >/tmp/dotfiles-diagnostics/README.txt
+printf 'diagnostics will be written here if tests reach Phase 2b\n' \
+  >/tmp/dotfiles-diagnostics/README.txt
 
 assert() {
   local desc="${1}"
@@ -126,8 +127,10 @@ assert "fzf supports --zsh" bash -c 'fzf --zsh >/dev/null 2>&1'
 assert_file_exists "${HOME}/.config/dotfiles/fzf.zsh"
 assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "FZF_DEFAULT_COMMAND"
 assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "--color=16"
-assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "bat --color=always --theme=ansi --style=numbers"
-assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" "bat --color=always --theme=ansi {1} --highlight-line {2}"
+assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" \
+  "bat --color=always --theme=ansi --style=numbers"
+assert_file_contains "${HOME}/.config/dotfiles/fzf.zsh" \
+  "bat --color=always --theme=ansi {1} --highlight-line {2}"
 assert_command zoxide
 assert_command cargo
 assert_command rustup
@@ -182,8 +185,10 @@ assert_file_contains "${lazygit_config}" "delta --{{colorScheme}}"
 assert_file_exists "${HOME}/.config/git/ignore"
 assert_file_contains "${HOME}/.config/git/ignore" ".DS_Store"
 assert "git core.pager is delta" test "$(git config --global core.pager)" = "delta"
-assert "git delta.dark.syntax-theme is Catppuccin Mocha" test "$(git config --global delta.dark.syntax-theme)" = "Catppuccin Mocha"
-assert "git delta.light.syntax-theme is Catppuccin Latte" test "$(git config --global delta.light.syntax-theme)" = "Catppuccin Latte"
+assert "git delta.dark.syntax-theme is Catppuccin Mocha" \
+  test "$(git config --global delta.dark.syntax-theme)" = "Catppuccin Mocha"
+assert "git delta.light.syntax-theme is Catppuccin Latte" \
+  test "$(git config --global delta.light.syntax-theme)" = "Catppuccin Latte"
 # delta.dark must stay unset, otherwise delta skips the terminal probe.
 assert "git delta.dark is unset" test -z "$(git config --global delta.dark 2>/dev/null || true)"
 assert "git pull.rebase is true" test "$(git config --global pull.rebase)" = "true"
@@ -192,7 +197,8 @@ assert "git gpg.format is ssh" test "$(git config --global gpg.format)" = "ssh"
 
 # SSH module
 assert_dir_exists "${HOME}/.ssh"
-assert "${HOME}/.ssh mode 700" test "$(stat -c '%a' "${HOME}/.ssh" 2>/dev/null || stat -f '%Lp' "${HOME}/.ssh")" = "700"
+assert "${HOME}/.ssh mode 700" \
+  test "$(stat -c '%a' "${HOME}/.ssh" 2>/dev/null || stat -f '%Lp' "${HOME}/.ssh")" = "700"
 assert_dir_exists "${HOME}/.ssh/sockets"
 assert_dir_exists "${HOME}/.ssh/passwords"
 assert_file_exists "${HOME}/.ssh/id_ed25519"
@@ -262,7 +268,7 @@ assert_file_exists "${HOME}/.config/sheldon/plugins.toml"
 assert_file_not_contains "${HOME}/.zshrc" "autoload -Uz compinit"
 sheldon source >/tmp/sheldon-source.zsh
 assert_file_contains /tmp/sheldon-source.zsh "zstyle ':fzf-tab:\*' fzf-flags --color=16"
-assert "sheldon load order: zsh-completions -> compinit -> fzf-tab -> autosuggestions -> syntax-highlighting" \
+assert "sheldon load order: zsh-completions -> compinit -> fzf-tab" \
   awk '
     /zsh-completions/ && !c { c = NR }
     /compinit/ && !i { i = NR }
@@ -302,7 +308,9 @@ else
   printf '  ✗ zsh interactive startup failed to load config or plugins\n'
   FAILURES=$((FAILURES + 1))
 fi
-if grep -iqE "(command not found|no such file or directory|parse error|syntax error|unknown option|bad option)" "${zsh_err}"; then
+zsh_err_re='command not found|no such file or directory|parse error'
+zsh_err_re+='|syntax error|unknown option|bad option'
+if grep -iqE "(${zsh_err_re})" "${zsh_err}"; then
   printf '  ✗ zsh startup emitted errors:\n'
   sed 's/^/    /' "${zsh_err}"
   FAILURES=$((FAILURES + 1))
@@ -316,7 +324,8 @@ printf '\n══ Phase 2b: Diagnostic dumps ══\n'
 
 # Equivalent to :LazyHealth — force-loads all plugins then runs checkhealth.
 # This captures the full health state including lazy-loaded plugin checks.
-nvim --headless -c "Lazy! load all" -c "checkhealth" -c "w! /tmp/dotfiles-diagnostics/nvim-health.txt" -c "qa" 2>/dev/null || true
+nvim --headless -c "Lazy! load all" -c "checkhealth" \
+  -c "w! /tmp/dotfiles-diagnostics/nvim-health.txt" -c "qa" 2>/dev/null || true
 printf '  ✓ nvim LazyHealth saved to /tmp/dotfiles-diagnostics/nvim-health.txt\n'
 
 # ─── Phase 2c: --list overview smoke test ─────────────────────────
@@ -375,8 +384,10 @@ fi
 
 # Git config entries removed (identity preserved — user data)
 assert_file_not_contains "${HOME}/.gitconfig" "defaultBranch"
-assert "git delta.dark.syntax-theme unset" test -z "$(git config --global delta.dark.syntax-theme 2>/dev/null || true)"
-assert "git delta.light.syntax-theme unset" test -z "$(git config --global delta.light.syntax-theme 2>/dev/null || true)"
+assert "git delta.dark.syntax-theme unset" \
+  test -z "$(git config --global delta.dark.syntax-theme 2>/dev/null || true)"
+assert "git delta.light.syntax-theme unset" \
+  test -z "$(git config --global delta.light.syntax-theme 2>/dev/null || true)"
 assert_file_not_contains "${HOME}/.gitconfig" '\[delta "dark"\]'
 assert_file_not_contains "${HOME}/.gitconfig" '\[delta "light"\]'
 assert_file_missing "$(lazygit --print-config-dir)/config.yml"

@@ -89,7 +89,8 @@ _git::install_tools() {
     delta_version="$(delta --version | awk '{print $2}')"
   fi
 
-  if [[ -n "${delta_version}" ]] && core::version_ge "${delta_version}" "${_GIT_DELTA_MIN_VERSION}"; then
+  if [[ -n "${delta_version}" ]] &&
+    core::version_ge "${delta_version}" "${_GIT_DELTA_MIN_VERSION}"; then
     core::log INFO "Already installed: delta (${delta_version})"
     core::summary "    ✓ delta already installed"
   else
@@ -107,11 +108,13 @@ _git::install_tools() {
     lazygit_version="$(lazygit --version | tr ',' '\n' | sed -nE 's/^ *version=v?([0-9.]+)$/\1/p')"
   fi
 
-  if [[ -n "${lazygit_version}" ]] && core::version_ge "${lazygit_version}" "${_GIT_LAZYGIT_MIN_VERSION}"; then
+  if [[ -n "${lazygit_version}" ]] &&
+    core::version_ge "${lazygit_version}" "${_GIT_LAZYGIT_MIN_VERSION}"; then
     core::log INFO "Already installed: lazygit (${lazygit_version})"
     core::summary "    ✓ lazygit already installed"
   else
-    core::run_cmd "Installing lazygit" go install github.com/jesseduffield/lazygit@latest || return 1
+    core::run_cmd "Installing lazygit" \
+      go install github.com/jesseduffield/lazygit@latest || return 1
     core::summary "    ✓ lazygit installed via go"
   fi
 }

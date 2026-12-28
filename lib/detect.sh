@@ -27,7 +27,8 @@ detect::os() {
       return 0
       ;;
     *)
-      printf 'error: unsupported DOTFILES_OS override: %s (supported: mac, linux)\n' "${DOTFILES_OS}" >&2
+      printf 'error: unsupported DOTFILES_OS override: %s (supported: mac, linux)\n' \
+        "${DOTFILES_OS}" >&2
       return 1
       ;;
     esac
@@ -55,7 +56,9 @@ detect::pkg_manager() {
       return 0
       ;;
     *)
-      printf 'error: unsupported DOTFILES_PKG_MANAGER override: %s (supported: brew, apt, dnf)\n' "${DOTFILES_PKG_MANAGER}" >&2
+      printf \
+        'error: unsupported DOTFILES_PKG_MANAGER override: %s (supported: brew, apt, dnf)\n' \
+        "${DOTFILES_PKG_MANAGER}" >&2
       return 1
       ;;
     esac
@@ -81,7 +84,8 @@ detect::pkg_manager() {
     fi
     ;;
   *)
-    printf 'error: detect::pkg_manager called with unknown DOTFILES_OS=%s\n' "${DOTFILES_OS:-<unset>}" >&2
+    printf 'error: detect::pkg_manager called with unknown DOTFILES_OS=%s\n' \
+      "${DOTFILES_OS:-<unset>}" >&2
     return 1
     ;;
   esac

@@ -66,7 +66,8 @@ export FZF_CTRL_T_COMMAND='fd --type f --hidden --follow --exclude .git'
 # the terminal is light or dark, so bat cannot probe here (sharkdp/bat#3433,
 # junegunn/fzf#4317). Inheriting the terminal's ANSI palette keeps previews
 # readable in both modes. Standalone bat still uses 24-bit Catppuccin.
-export FZF_CTRL_T_OPTS="--preview 'bat --color=always --theme=ansi --style=numbers --line-range :300 {}' --select-1 --exit-0"
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always --theme=ansi --style=numbers"
+export FZF_CTRL_T_OPTS="${FZF_CTRL_T_OPTS} --line-range :300 {}' --select-1 --exit-0"
 
 # Ctrl+R: disabled — atuin handles history search (runs after fzf in module order)
 export FZF_CTRL_R_COMMAND=""
@@ -80,7 +81,7 @@ eval "$(fzf --zsh)"
 
 # ── Ctrl+G: interactive ripgrep content search ──────────────────────────
 # Uses the "Interactive Ripgrep" pattern from fzf official documentation:
-#   https://github.com/junegunn/fzf/blob/master/ADVANCED.md#using-fzf-as-interactive-ripgrep-launcher
+# https://github.com/junegunn/fzf/blob/master/ADVANCED.md#using-fzf-as-interactive-ripgrep-launcher
 #
 # How it works:
 #   - fzf starts in "disabled" mode (no fuzzy filtering — rg does the searching)

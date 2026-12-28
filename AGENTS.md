@@ -76,20 +76,22 @@ Execution order:
   - `>/dev/null 2>&1` instead of `&>/dev/null`
   - Never use bare `cd`; guard directory changes with a subshell or `pushd`/`popd`
 - **Formatting & lint**: `shfmt` reads `.editorconfig` (2-space indent, default case-arm
-  alignment, trailing binary operators, no-space redirects). Before committing shell
-  changes, run:
+  alignment, trailing binary operators, no-space redirects). Code lines in shell
+  scripts, CI YAML, and test Dockerfiles must not exceed 100 characters. Before
+  committing shell changes, run:
   ```bash
   for f in install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh; do
     bash -n "$f"
   done
   shellcheck install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
   shfmt -d install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
+  python3 tests/check_line_length.py
   ```
 
 ## Testing
 
 Integration tests and shell lint run in CI via GitHub Actions (`.github/workflows/test.yml`):
-- **Lint**: `bash -n`, `shellcheck`, `shfmt -d` on `ubuntu-latest`
+- **Lint**: `bash -n`, `shellcheck`, `shfmt -d`, `tests/check_line_length.py` on `ubuntu-latest`
 - **macOS**: `macos-latest` runner
 - **Ubuntu**: Docker container (`tests/Dockerfile.ubuntu`)
 - **Fedora**: Docker container (`tests/Dockerfile.fedora`)

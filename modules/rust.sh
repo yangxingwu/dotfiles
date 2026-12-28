@@ -24,8 +24,11 @@ install() {
 
   if core::check_installed rustup; then
     if [[ ! -f "${HOME}/.cargo/env" ]]; then
-      core::log ERROR "rustup found at $(command -v rustup), but ${HOME}/.cargo/env is missing (e.g. Homebrew install or incomplete setup)"
-      core::log ERROR "Remove existing rustup (e.g. 'brew uninstall rustup') and re-run ./install.sh"
+      core::log ERROR \
+        "rustup found at $(command -v rustup), but ${HOME}/.cargo/env is missing"
+      core::log ERROR "This can happen after a Homebrew install or incomplete setup"
+      core::log ERROR \
+        "Remove existing rustup (e.g. 'brew uninstall rustup') and re-run ./install.sh"
       return 1
     fi
     core::log INFO "rustup already installed — skipping"
@@ -38,9 +41,17 @@ install() {
       export RUSTUP_DIST_SERVER="https://rsproxy.cn"
       export RUSTUP_UPDATE_ROOT="https://rsproxy.cn/rustup"
       core::log INFO "Using rsproxy.cn mirror for rustup"
-      core::run_cmd "Installing rustup" bash -c 'curl --proto "=https" --tlsv1.2 --connect-timeout 15 --speed-limit 1024 --speed-time 30 -sSf https://rsproxy.cn/rustup-init.sh | sh -s -- -y --no-modify-path' || return 1
+      core::run_cmd "Installing rustup" bash -c '
+        curl --proto "=https" --tlsv1.2 --connect-timeout 15 \
+          --speed-limit 1024 --speed-time 30 -sSf https://rsproxy.cn/rustup-init.sh |
+          sh -s -- -y --no-modify-path
+      ' || return 1
     else
-      core::run_cmd "Installing rustup" bash -c 'curl --proto "=https" --tlsv1.2 --connect-timeout 15 --speed-limit 1024 --speed-time 30 -sSf https://sh.rustup.rs | sh -s -- -y --no-modify-path' || return 1
+      core::run_cmd "Installing rustup" bash -c '
+        curl --proto "=https" --tlsv1.2 --connect-timeout 15 \
+          --speed-limit 1024 --speed-time 30 -sSf https://sh.rustup.rs |
+          sh -s -- -y --no-modify-path
+      ' || return 1
     fi
     core::summary "    ✓ installed via rustup"
   fi

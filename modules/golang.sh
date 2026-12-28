@@ -32,7 +32,9 @@ _golang::latest_version() {
   [[ "${_CORE_MIRROR_CN:-}" == "true" ]] && base_url="https://golang.google.cn"
   # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
   # Drain the full response in awk (rather than head -1) so curl does not get SIGPIPE / exit 23.
-  curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${base_url}/VERSION?m=text" | awk 'NR == 1 { sub(/^go/, ""); print }'
+  curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+    "${base_url}/VERSION?m=text" |
+    awk 'NR == 1 { sub(/^go/, ""); print }'
 }
 
 # Fetch the sha256 published for a tarball in the Go download API.
@@ -45,7 +47,9 @@ _golang::expected_sha256() {
   local tarball="${1}" base_url="${2}"
   # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
   # Mark done instead of calling exit so awk drains the pipe cleanly and curl never hits SIGPIPE.
-  curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${base_url}/dl/?mode=json" | awk -v f="\"filename\": \"${tarball}\"" '
+  curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+    "${base_url}/dl/?mode=json" |
+    awk -v f="\"filename\": \"${tarball}\"" '
     !done && index($0, f)         { found = 1 }
     !done && found && /"sha256":/ { gsub(/[",]/, ""); print $2; done = 1 }
   '
@@ -76,7 +80,9 @@ install() {
 
     core::log INFO "Installing Go ${version} from ${url}"
     # --speed-limit/--speed-time: abort if transfer stalls (<1 KB/s for 30s), not a rate cap.
-    if ! core::run_cmd "Downloading Go ${version}" curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 "${url}" -o "${tarball_path}"; then
+    if ! core::run_cmd "Downloading Go ${version}" \
+      curl -fsSL --connect-timeout 15 --speed-limit 1024 --speed-time 30 \
+      "${url}" -o "${tarball_path}"; then
       rm -rf "${tmp_dir}"
       return 1
     fi
@@ -100,7 +106,8 @@ install() {
     core::summary "    ✓ verified sha256 (${tarball})"
 
     sudo rm -rf /usr/local/go
-    if ! core::run_cmd "Extracting Go ${version}" sudo tar -C /usr/local -xzf "${tarball_path}"; then
+    if ! core::run_cmd "Extracting Go ${version}" \
+      sudo tar -C /usr/local -xzf "${tarball_path}"; then
       rm -rf "${tmp_dir}"
       return 1
     fi

@@ -24,7 +24,7 @@ sudo apt-get install -y shellcheck shfmt
 ## Code Style & Checks
 
 See `AGENTS.md` for full shell scripting standards. Formatting uses `shfmt` with
-`.editorconfig`.
+`.editorconfig`. Code lines must not exceed 100 characters.
 
 Before opening a PR, run:
 
@@ -34,6 +34,7 @@ for f in install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
 done
 shellcheck install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
 shfmt -d install.sh uninstall.sh bootstrap-*.sh lib/*.sh modules/*.sh tests/*.sh
+python3 tests/check_line_length.py
 ```
 
 CI runs these checks automatically in `.github/workflows/test.yml`.
