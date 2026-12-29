@@ -907,6 +907,8 @@ ControlPersist 10m
 
 效果：首次 SSH 连接后，10 分钟内对同一主机的后续连接（包括 git push/pull、scp）瞬间完成，无需重新认证。
 
+这些默认值由 `~/.ssh/config` 末尾的受管理块加载。请把 Host 条目写在该块上方。追加到文件末尾的 Host 条目无法覆盖 defaults。
+
 ### sshpass wrapper
 
 `ssh` 命令已被 shell 函数包装。如果 `~/.ssh/passwords/<hostname>` 文件存在，会自动使用 sshpass 传递密码，实现免交互登录。
@@ -928,7 +930,7 @@ ssh server1.example.com
 |---|---|
 | `~/.ssh/id_ed25519` | 私钥 |
 | `~/.ssh/id_ed25519.pub` | 公钥 |
-| `~/.ssh/config` | SSH 客户端配置（顶部 Include 指向 defaults） |
+| `~/.ssh/config` | SSH 客户端配置（末尾受管理块加载 defaults；Host 写在该块上方） |
 | `~/.ssh/config.d/dotfiles-defaults` | 受管理的默认配置 |
 | `~/.ssh/passwords/` | 主机密码文件目录 |
 | `~/.ssh/sockets/` | 连接复用 socket 文件目录 |
@@ -1022,7 +1024,7 @@ Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 
 | 路径 | 说明 |
 |---|---|
-| `~/.ssh/config` | SSH 客户端配置 |
+| `~/.ssh/config` | 主机定义；末尾受管理块加载 defaults |
 | `~/.ssh/config.d/dotfiles-defaults` | 受管理的 Host * 默认值 |
 | `~/.ssh/id_ed25519` | 私钥 |
 | `~/.ssh/id_ed25519.pub` | 公钥 |
@@ -1139,8 +1141,11 @@ macOS 默认终端不发送 Alt 键序列。Rex 模块会把 Option 键写成发
 **Q: 如何添加新的 SSH 密码文件？**
 
 ```bash
-# 在 ~/.ssh/config 中配置用户名
-echo -e "Host myserver\n    HostName 192.168.1.100\n    User admin" >> ~/.ssh/config
+# 在 ~/.ssh/config 中配置用户名。把 Host 块写在文件末尾的受管理块上方，
+# 不要追加到文件末尾，否则无法覆盖 defaults。
+# Host myserver
+#     HostName 192.168.1.100
+#     User admin
 
 # 创建密码文件
 echo "the-password" > ~/.ssh/passwords/192.168.1.100

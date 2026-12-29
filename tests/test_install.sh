@@ -215,6 +215,10 @@ assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "ControlPersist 1
 assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentityFile ~/.ssh/id_ed25519"
 assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentitiesOnly yes"
 assert_file_contains "${HOME}/.ssh/config" "Include config.d/dotfiles-defaults"
+assert_file_contains "${HOME}/.ssh/config" "Match all"
+assert_file_contains "${HOME}/.ssh/config" "Host-specific settings belong above this block."
+assert "ssh Include block is at end of ~/.ssh/config" \
+  test "$(awk 'NF{line=$0} END{print line}' "${HOME}/.ssh/config")" = "# END dotfiles:ssh"
 assert_file_exists "${HOME}/.config/dotfiles/ssh-agent.sh"
 assert_file_contains "${HOME}/.config/dotfiles/ssh-agent.sh" "ssh-agent -a"
 assert_file_exists "${HOME}/.config/dotfiles/ssh-wrapper.sh"

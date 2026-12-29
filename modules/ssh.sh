@@ -90,7 +90,7 @@ _ssh::setup_dirs_and_config() {
   # Write fully-managed defaults file (overwritten each run).
   cat >"${defaults_file}" <<'SSH_DEFAULTS'
 # Managed by dotfiles — do not edit manually.
-# Override any value by setting it in ~/.ssh/config above the Include line.
+# Override any value by setting it in ~/.ssh/config above the managed Include block.
 Host *
     ServerAliveInterval 60
     ServerAliveCountMax 3
@@ -104,14 +104,28 @@ SSH_DEFAULTS
   chmod 600 "${defaults_file}"
   core::log INFO "Wrote managed defaults to ~/.ssh/config.d/dotfiles-defaults"
 
-  # Insert Include directive at the TOP of ~/.ssh/config. OpenSSH uses
-  # first-match-wins: an Include at the bottom would be shadowed by any
-  # Host block above it that already set the same keys. Placing it at
-  # the top means the defaults file acts as a fallback for all hosts.
-  core::ensure_block "${ssh_dir}/config" "ssh" \
-    "Include config.d/dotfiles-defaults" "prepend"
+  # Append the managed Include at the END of ~/.ssh/config. OpenSSH keeps the
+  # first value it obtains, so Host-specific blocks must appear before defaults.
+  # Include is Host/Match-scoped: a trailing Include after the last Host block
+  # would only apply when that Host matches. Match all resets that context.
+  # ensure_block removes any previous ssh block first, which also moves a
+  # previously prepended Include back to the end on reinstall.
+  # The comments in the managed block tell people who edit the file by hand
+  # to add Host entries above this block, not at the end of the file.
+  local include_block
+  include_block="$(
+    cat <<'EOF'
+# Host-specific settings belong above this block.
+# OpenSSH keeps the first value it reads. Host entries appended after
+# this block cannot override the defaults in config.d/dotfiles-defaults.
+# Match all ends the previous Host stanza so Include applies to every host.
+Match all
+    Include config.d/dotfiles-defaults
+EOF
+  )"
+  core::ensure_block "${ssh_dir}/config" "ssh" "${include_block}"
   core::summary "    ✓ ~/.ssh/config.d/dotfiles-defaults (managed Host * defaults)"
-  core::summary "    ✓ ~/.ssh/config Include directive (top of file)"
+  core::summary "    ✓ ~/.ssh/config Include directive (end of file)"
 }
 
 # Generate ed25519 key pair if not already present.

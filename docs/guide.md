@@ -1006,6 +1006,10 @@ for the next 10 minutes.
 | `IdentityFile` | `~/.ssh/id_ed25519` | Default key for all hosts |
 | `IdentitiesOnly` | yes | Only offer configured keys (not all in agent) |
 
+These defaults are loaded from a managed block at the end of `~/.ssh/config`.
+Add Host entries above that block. A Host entry appended after it cannot
+override the defaults.
+
 ### Password-based login (sshpass wrapper)
 
 For hosts where key-based auth is not available, the installer provides a
@@ -1018,18 +1022,17 @@ uses `sshpass` automatically.
 echo "mypassword" > ~/.ssh/passwords/server.example.com
 chmod 600 ~/.ssh/passwords/server.example.com
 
-# 2. Optionally set the username in SSH config
-cat >> ~/.ssh/config << 'EOF'
-Host server.example.com
-    User admin
-EOF
+# 2. Optionally set the username in SSH config.
+#    Add Host entries above the managed Include block at the end of the file.
+#    Host server.example.com
+#        User admin
 
 # 3. Connect normally — sshpass is used transparently
 ssh server.example.com
 ```
 
 **Config locations:**
-- `~/.ssh/config` — host definitions (Include directive at top loads defaults)
+- `~/.ssh/config` — host definitions; managed Include block at the end loads defaults
 - `~/.ssh/config.d/dotfiles-defaults` — managed Host * defaults
 - `~/.ssh/passwords/` — password files (one per host, mode 600)
 - `~/.ssh/sockets/` — control sockets for multiplexing
@@ -1131,7 +1134,7 @@ Running `./install.sh` again updates them idempotently.
 
 | Path | Description |
 |---|---|
-| `~/.ssh/config` | Host definitions + Include directive |
+| `~/.ssh/config` | Host definitions; managed Include block at the end |
 | `~/.ssh/config.d/dotfiles-defaults` | Managed Host * defaults |
 | `~/.ssh/id_ed25519` | Private key |
 | `~/.ssh/id_ed25519.pub` | Public key |
