@@ -59,7 +59,7 @@ After bootstrap, run `./install.sh` to install modules.
 |---|---|---|---|
 | `homebrew` | macOS | — | Homebrew shell environment (.zshrc block) |
 | `font-jetbrains-mono-nerd-font` | macOS | — | JetBrainsMono Nerd Font (Homebrew cask) |
-| `ssh` | all | — | SSH client config, key generation, sshpass wrapper, GitHub pubkey |
+| `ssh` | all | — | SSH client config, macOS passphrase-protected key, sshpass wrapper, GitHub pubkey |
 | `rust` | all | — | Rust toolchain via rustup |
 | `golang` | all | — | Go toolchain from go.dev (sha256-verified) |
 | `git` | all | ssh, rust, golang | Git config, delta, lazygit, SSH signing, global gitignore |
@@ -248,9 +248,10 @@ enable `fsmonitor` globally; it spawns a persistent daemon per repo. Enable it
 per-repo only on large codebases: `git -C /path/to/large-repo config core.fsmonitor true`.
 
 **CI / non-interactive: git identity or SSH signing key was skipped** — identity
-prompts and the GitHub signing-key upload require a TTY. Pre-configure
-`git config --global user.name` / `user.email`; the signing-key push is skipped in
-non-interactive environments by design.
+prompts, passphrase-protected key generation, and the GitHub signing-key upload
+require a TTY. Pre-configure `git config --global user.name` / `user.email`;
+key generation and the signing-key push are skipped in non-interactive
+environments by design.
 
 ## Manual Cleanup After Uninstall
 

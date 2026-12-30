@@ -56,7 +56,7 @@ Bootstrap 完成后，运行 `./install.sh` 安装模块。
 |---|---|---|---|
 | `homebrew` | macOS | — | Homebrew shell 环境（.zshrc 块） |
 | `font-jetbrains-mono-nerd-font` | macOS | — | JetBrainsMono Nerd Font（Homebrew cask） |
-| `ssh` | all | — | SSH 客户端配置、密钥生成、sshpass 包装、GitHub 公钥 |
+| `ssh` | all | — | SSH 客户端配置、macOS 带密码密钥、sshpass 包装、GitHub 公钥 |
 | `rust` | all | — | 经 rustup 安装的 Rust 工具链 |
 | `golang` | all | — | 来自 go.dev 的 Go 工具链（含 sha256 校验） |
 | `git` | all | ssh, rust, golang | Git 配置、delta、lazygit、SSH 签名、全局 gitignore |
@@ -207,7 +207,7 @@ git pull
 
 **`git status` 很慢 / Starship 提示符偶尔超时** —— **不要**全局启用 `fsmonitor`;它会为每个仓库常驻一个守护进程。只在大型代码库里按仓库启用:`git -C /path/to/large-repo config core.fsmonitor true`。
 
-**CI / 非交互:git 身份或 SSH 签名密钥被跳过** —— 身份询问和 GitHub 签名密钥上传都需要 TTY。请预先配置 `git config --global user.name` / `user.email`;签名密钥的推送在非交互环境下按设计会被跳过。
+**CI / 非交互:git 身份或 SSH 签名密钥被跳过** —— 身份询问、带密码的密钥生成和 GitHub 签名密钥上传都需要 TTY。请预先配置 `git config --global user.name` / `user.email`;密钥生成和签名密钥的推送在非交互环境下按设计会被跳过。
 
 ## 卸载后的手动清理
 

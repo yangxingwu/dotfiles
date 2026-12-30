@@ -529,15 +529,25 @@ lazygit
 
 **是什么**: 使用 SSH 密钥对 Git commit 和 tag 进行签名。GitHub 会在签名的 commit 旁显示 "Verified" 徽章。
 
-**为什么用 SSH 而不是 GPG**: SSH 密钥已经存在（本项目自动生成）；配置更简单；GitHub 原生支持。
+**为什么用 SSH 而不是 GPG**: macOS 上 SSH 密钥已经存在（本项目自动生成）；配置更简单；GitHub 原生支持。
 
-已自动配置：
+自动配置（git >= 2.34）：
 - `commit.gpgsign = true` — 所有 commit 自动签名
 - `tag.gpgsign = true` — 所有 tag 自动签名
 - `gpg.format = ssh` — 使用 SSH 格式
-- `user.signingkey = ~/.ssh/id_ed25519.pub` — 签名密钥
+- macOS：`user.signingkey = ~/.ssh/id_ed25519.pub`
+- Linux：`user.signingkey = ~/.config/dotfiles/git-signing.pub`
 
-签名密钥在安装时自动上传到 GitHub（与认证密钥分开管理）。查看：
+Linux 安装时会从转发 agent 复制签名公钥。恰好一把 ed25519 就自动保存；
+有多把时列出指纹供选择，没有 TTY 则安装失败。若 `git-signing.pub` 已存在，
+安装只打 warning 并保留原文件。签名始终开启；公钥还没拷下来，或 agent
+里没有对应私钥时，`git commit` 会失败。
+
+macOS 上，只有本地公钥已经登记到 GitHub 后，才会把 GitHub HTTPS 改写成
+SSH。Linux 保持 HTTPS：这台机器没有本地 GitHub 私钥，只有当前登录会话转发
+了 macOS agent 时才能走 SSH。
+
+签名密钥在 macOS 的 ssh 模块安装时上传到 GitHub（与认证密钥分开管理）。查看：
 
 ```bash
 gh ssh-key list
@@ -888,12 +898,22 @@ LazyVim 核心快捷键（Leader 键 = 空格）:
 
 ### 密钥管理
 
-安装时自动完成：
-1. 生成 ed25519 密钥对（如果 `~/.ssh/id_ed25519` 不存在）
-2. 将公钥上传到 GitHub（用于认证）
-3. 将同一公钥作为签名密钥上传到 GitHub（用于 commit 签名）
+私钥只放在 macOS 上。安装时如果 `~/.ssh/id_ed25519` 不存在，会生成带密码的
+ed25519 密钥对，把密码存进 Keychain，并把公钥上传到 GitHub（认证 + commit
+签名）。若已有空密码钥匙，下一次交互式 `./install.sh --only ssh,git` 会要求补上密码。
 
-密钥注释格式: `user@hostname-YYYYMMDD`，便于在多设备环境中识别。
+Linux 不生成密钥，也不启动本地 agent。SSH 和 git 使用从 macOS 转发来的
+agent。若旧安装在 Linux 上留下了 `~/.ssh/id_ed25519`，请自行删除，避免
+OpenSSH 继续使用这把本地钥匙。
+
+macOS 上会配置：
+- `~/.ssh/id_ed25519` — 私钥（不存在则生成，必须设密码）
+- `~/.ssh/id_ed25519.pub` — 公钥（上传到 GitHub）
+- 密钥注释格式: `user@hostname-YYYYMMDD`
+- `~/.config/dotfiles/ssh-agent.sh` — 登录时从 Keychain 加载密钥
+
+安装提示会写可以用 `openssl rand -base64 32` 生成密码。先保存，再粘贴给
+`ssh-keygen`。
 
 ### 连接复用 (ControlMaster)
 
@@ -908,6 +928,21 @@ ControlPersist 10m
 效果：首次 SSH 连接后，10 分钟内对同一主机的后续连接（包括 git push/pull、scp）瞬间完成，无需重新认证。
 
 这些默认值由 `~/.ssh/config` 末尾的受管理块加载。请把 Host 条目写在该块上方。追加到文件末尾的 Host 条目无法覆盖 defaults。
+
+macOS 的 defaults 还会写入 `IdentityFile`、`IdentitiesOnly`、`AddKeysToAgent`、`UseKeychain`。Linux 不写 `IdentitiesOnly`，否则 OpenSSH 只会使用磁盘上的 identity 文件，转发 agent 里的钥匙不会被拿去认证。Linux 也不写 `IdentityFile`，因为这台机器不持有 `~/.ssh/id_ed25519`。`UseKeychain` 是 Apple 专用选项，Linux 上不会写入。
+
+### Agent 转发到 Linux
+
+安装器不会写入 `ForwardAgent`。安装结束后会打印提示；macOS 上受管理的 `~/.ssh/config` 块里也会再写一遍。请在 macOS 上为每台受信任的 Linux 开发机手动添加，并放在末尾受管理 Include 块上方：
+
+```
+Host my-linux-dev
+    HostName 192.168.1.100
+    User yourname
+    ForwardAgent yes
+```
+
+然后 SSH 进去，用 `ssh-add -l` 确认。若刚改过 Host 块，先断开已复用的 master 连接（`ControlPersist` 会保留 10 分钟）。再在 Linux 上运行 `./install.sh --only ssh,git`，以便复制签名公钥。之后 commit 仍需要转发 agent，但不必再装一次，除非 Mac 更换了钥匙。
 
 ### sshpass wrapper
 
@@ -928,13 +963,14 @@ ssh server1.example.com
 
 | 路径 | 用途 |
 |---|---|
-| `~/.ssh/id_ed25519` | 私钥 |
-| `~/.ssh/id_ed25519.pub` | 公钥 |
+| `~/.ssh/id_ed25519` | 私钥（macOS） |
+| `~/.ssh/id_ed25519.pub` | 公钥（macOS） |
 | `~/.ssh/config` | SSH 客户端配置（末尾受管理块加载 defaults；Host 写在该块上方） |
 | `~/.ssh/config.d/dotfiles-defaults` | 受管理的默认配置 |
 | `~/.ssh/passwords/` | 主机密码文件目录 |
 | `~/.ssh/sockets/` | 连接复用 socket 文件目录 |
 | `~/.config/dotfiles/ssh-wrapper.sh` | ssh() wrapper 函数 |
+| `~/.config/dotfiles/ssh-agent.sh` | macOS Keychain agent 加载脚本 |
 
 ---
 
@@ -990,7 +1026,7 @@ Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 | `zoxide` | `eval "$(zoxide init zsh)"` |
 | `atuin` | atuin init zsh |
 | `starship` | `eval "$(starship init zsh)"` |
-| `ssh` | `source "${HOME}/.config/dotfiles/ssh-wrapper.sh"` |
+| `ssh` | macOS：source ssh-agent.sh 与 ssh-wrapper.sh；Linux：只 source ssh-wrapper.sh |
 | `zsh-config` | 环境变量、历史记录、选项、别名 |
 
 ### ~/.zshenv managed blocks
@@ -1015,6 +1051,8 @@ Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 | `~/.config/nvim/` | nvim | Neovim 配置仓库 |
 | `~/.config/dotfiles/fzf.zsh` | fzf | fzf 完整配置 |
 | `~/.config/dotfiles/ssh-wrapper.sh` | ssh | ssh wrapper 函数 |
+| `~/.config/dotfiles/ssh-agent.sh` | ssh | macOS Keychain agent 加载脚本 |
+| `~/.config/dotfiles/git-signing.pub` | git | Linux 钉死的签名公钥 |
 
 ### ~/.gitconfig
 
@@ -1026,8 +1064,8 @@ Catppuccin：终端为暗色时用 **Mocha**，为亮色时用 **Latte**。
 |---|---|
 | `~/.ssh/config` | 主机定义；末尾受管理块加载 defaults |
 | `~/.ssh/config.d/dotfiles-defaults` | 受管理的 Host * 默认值 |
-| `~/.ssh/id_ed25519` | 私钥 |
-| `~/.ssh/id_ed25519.pub` | 公钥 |
+| `~/.ssh/id_ed25519` | 私钥（macOS） |
+| `~/.ssh/id_ed25519.pub` | 公钥（macOS） |
 | `~/.ssh/passwords/` | sshpass 密码文件 |
 | `~/.ssh/sockets/` | ControlMaster socket |
 

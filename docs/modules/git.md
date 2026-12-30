@@ -19,8 +19,8 @@ Uninstall does not remove identity — it is user data, not dotfiles-managed con
 
 | Hook | Action |
 |---|---|
-| `install` | configure identity; install delta (cargo, >= 0.24.0) + lazygit (go, >= 0.66.0); write lazygit config; write global gitignore; set workflow/delta/signing git config; push SSH signing key to GitHub |
-| `uninstall` | remove workflow/delta/signing git config (including the `delta.dark` / `delta.light` subsections); remove lazygit config; remove global gitignore; retain identity + delta/lazygit binaries |
+| `install` | configure identity; install delta (cargo, >= 0.24.0) + lazygit (go, >= 0.66.0); write lazygit config; write global gitignore; set workflow/delta/signing git config |
+| `uninstall` | remove workflow/delta/signing git config (including the `delta.dark` / `delta.light` subsections); remove lazygit config; remove global gitignore; on Linux remove `git-signing.pub`; on macOS unset the GitHub `insteadOf` rewrite; retain identity + delta/lazygit binaries |
 
 ## Tools installed
 
@@ -34,6 +34,7 @@ Uninstall does not remove identity — it is user data, not dotfiles-managed con
 | File | Content |
 |---|---|
 | `~/.gitconfig` | Identity, workflow, delta, signing config |
+| `~/.config/dotfiles/git-signing.pub` | Linux only: pinned signing public key copied from the forwarded macOS agent |
 | `$(lazygit --print-config-dir)/config.yml` | Nerd Font icons, `gui.colorScheme`, delta diff renderer. macOS: `~/Library/Application Support/lazygit/config.yml`; Linux: `~/.config/lazygit/config.yml` |
 | `~/.config/git/ignore` | Global gitignore (OS/editor artifacts) |
 
@@ -49,11 +50,19 @@ delta.line-numbers=true, delta.dark.syntax-theme="Catppuccin Mocha",
 delta.light.syntax-theme="Catppuccin Latte". `delta.dark` is deliberately left
 unset: setting it pins the mode and disables the terminal probe.
 
-**URL rewrite:** `url."git@github.com:".insteadOf "https://github.com/"` — all
-GitHub HTTPS URLs automatically use SSH
+**URL rewrite:** `url."git@github.com:".insteadOf "https://github.com/"` — set
+on macOS when the local public key is registered on GitHub. Linux has no
+local GitHub private key, and SSH to GitHub works only while a macOS agent
+is forwarded into the current login. A global rewrite would break HTTPS
+clones in sessions without that agent, so Linux keeps HTTPS.
 
-**Signing:** commit.gpgsign, tag.gpgsign, gpg.format=ssh,
-user.signingkey=~/.ssh/id_ed25519.pub
+**Signing:** always on for git >= 2.34. macOS sets
+`user.signingkey=~/.ssh/id_ed25519.pub`. Linux sets `user.signingkey` to
+`~/.config/dotfiles/git-signing.pub`. That file is copied from the forwarded
+agent during install: one ed25519 key is saved automatically; several keys
+require an interactive choice; no TTY with several keys fails the install.
+If the file already exists, install warns and keeps it. If the matching
+private key is missing, `git commit` fails.
 
 **Gitignore:** core.excludesFile=~/.config/git/ignore
 
@@ -142,12 +151,18 @@ manager plugins), repos you rarely touch.
 
 ## Notes
 
-- Module runs after ssh (needs SSH key for signing), rust (needs cargo for
-  delta), and golang (needs go for lazygit).
-- SSH signing key is pushed to GitHub as type "signing" (separate from the
-  authentication key pushed by the ssh module). View at:
+- Module runs after ssh (needs SSH key or forwarded agent for signing), rust
+  (needs cargo for delta), and golang (needs go for lazygit).
+- The ssh module pushes the public key to GitHub as both authentication and
+  signing keys on macOS. View at:
   - CLI: `gh ssh-key list` (type column shows `signing`)
   - Web: https://github.com/settings/keys → "Signing Keys" section
+- On Linux, copy the signing pubkey by running `./install.sh --only ssh,git`
+  from a macOS SSH session with `ForwardAgent yes`. After the pubkey file
+  exists, later commits only need the forwarded agent to hold the matching
+  private key.
+  Delete `~/.config/dotfiles/git-signing.pub` before reinstalling if the
+  macOS key was rotated.
 - lazygit was previously installed by the nvim module; ownership moved here.
 - **delta follows the terminal's background.** `[delta "dark"]` and
   `[delta "light"]` (delta >= 0.24.0) hold a syntax theme each, and delta decides

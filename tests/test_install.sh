@@ -192,8 +192,29 @@ assert "git delta.light.syntax-theme is Catppuccin Latte" \
 # delta.dark must stay unset, otherwise delta skips the terminal probe.
 assert "git delta.dark is unset" test -z "$(git config --global delta.dark 2>/dev/null || true)"
 assert "git pull.rebase is true" test "$(git config --global pull.rebase)" = "true"
-assert "git commit.gpgsign is true" test "$(git config --global commit.gpgsign)" = "true"
+# Signing is always on for git >= 2.34. macOS CI has no TTY, so no key is
+# generated; user.signingkey still points at the expected pubkey path.
+# Linux pins user.signingkey to the copied pubkey file. CI has no forwarded
+# agent, so that file is not created.
+assert "git commit.gpgsign is true" \
+  test "$(git config --global commit.gpgsign)" = "true"
+assert "git tag.gpgsign is true" \
+  test "$(git config --global tag.gpgsign)" = "true"
 assert "git gpg.format is ssh" test "$(git config --global gpg.format)" = "ssh"
+if [[ "${OS}" == "mac" ]]; then
+  assert "git user.signingkey is the macOS pubkey" \
+    test "$(git config --global user.signingkey)" = \
+    "${HOME}/.ssh/id_ed25519.pub"
+  assert "github insteadOf is not set on macOS CI" \
+    test -z "$(git config --global --get url.git@github.com:.insteadOf 2>/dev/null || true)"
+else
+  assert "git user.signingkey is the Linux pubkey file" \
+    test "$(git config --global user.signingkey)" = \
+    "${HOME}/.config/dotfiles/git-signing.pub"
+  assert_file_missing "${HOME}/.config/dotfiles/git-signing.pub"
+  assert "github insteadOf is not set on Linux" \
+    test -z "$(git config --global --get url.git@github.com:.insteadOf 2>/dev/null || true)"
+fi
 
 # SSH module
 assert_dir_exists "${HOME}/.ssh"
@@ -201,8 +222,6 @@ assert "${HOME}/.ssh mode 700" \
   test "$(stat -c '%a' "${HOME}/.ssh" 2>/dev/null || stat -f '%Lp' "${HOME}/.ssh")" = "700"
 assert_dir_exists "${HOME}/.ssh/sockets"
 assert_dir_exists "${HOME}/.ssh/passwords"
-assert_file_exists "${HOME}/.ssh/id_ed25519"
-assert_file_exists "${HOME}/.ssh/id_ed25519.pub"
 assert_file_exists "${HOME}/.ssh/config"
 assert_dir_exists "${HOME}/.ssh/config.d"
 assert_file_exists "${HOME}/.ssh/config.d/dotfiles-defaults"
@@ -212,19 +231,46 @@ assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "Compression yes"
 assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "ControlMaster auto"
 assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "ControlPath ~/.ssh/sockets/%r@%h-%p"
 assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "ControlPersist 10m"
-assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentityFile ~/.ssh/id_ed25519"
-assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentitiesOnly yes"
 assert_file_contains "${HOME}/.ssh/config" "Include config.d/dotfiles-defaults"
 assert_file_contains "${HOME}/.ssh/config" "Match all"
 assert_file_contains "${HOME}/.ssh/config" "Host-specific settings belong above this block."
+if [[ "${OS}" == "mac" ]]; then
+  assert_file_contains "${HOME}/.ssh/config" \
+    "Add ForwardAgent yes to each trusted Linux Host block above."
+else
+  assert_file_not_contains "${HOME}/.ssh/config" "ForwardAgent"
+fi
 assert "ssh Include block is at end of ~/.ssh/config" \
   test "$(awk 'NF{line=$0} END{print line}' "${HOME}/.ssh/config")" = "# END dotfiles:ssh"
-assert_file_exists "${HOME}/.config/dotfiles/ssh-agent.sh"
-assert_file_contains "${HOME}/.config/dotfiles/ssh-agent.sh" "ssh-agent -a"
 assert_file_exists "${HOME}/.config/dotfiles/ssh-wrapper.sh"
 assert_file_contains "${HOME}/.zshrc" "BEGIN dotfiles:ssh"
 assert_command sshpass
 assert_command gh
+
+# Non-interactive CI cannot create a passphrase-protected key.
+assert_file_missing "${HOME}/.ssh/id_ed25519"
+assert_file_missing "${HOME}/.ssh/id_ed25519.pub"
+
+if [[ "${OS}" == "mac" ]]; then
+  assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" \
+    "IdentityFile ~/.ssh/id_ed25519"
+  assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentitiesOnly yes"
+  assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "AddKeysToAgent yes"
+  assert_file_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "UseKeychain yes"
+  assert_file_exists "${HOME}/.config/dotfiles/ssh-agent.sh"
+  assert_file_contains "${HOME}/.config/dotfiles/ssh-agent.sh" "apple-load-keychain"
+  assert_file_contains "${HOME}/.config/dotfiles/ssh-agent.sh" "apple-use-keychain"
+  assert_file_contains "${HOME}/.config/dotfiles/ssh-agent.sh" \
+    "${HOME}/.ssh/id_ed25519"
+  assert_file_contains "${HOME}/.zshrc" "ssh-agent.sh"
+else
+  assert_file_not_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentityFile"
+  assert_file_not_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "IdentitiesOnly"
+  assert_file_not_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "AddKeysToAgent"
+  assert_file_not_contains "${HOME}/.ssh/config.d/dotfiles-defaults" "UseKeychain"
+  assert_file_missing "${HOME}/.config/dotfiles/ssh-agent.sh"
+  assert_file_not_contains "${HOME}/.zshrc" "ssh-agent.sh"
+fi
 
 # Rex defaults (macOS only)
 if [[ "${OS}" == "mac" ]]; then
@@ -401,6 +447,17 @@ assert_file_not_contains "${HOME}/.gitconfig" '\[delta "dark"\]'
 assert_file_not_contains "${HOME}/.gitconfig" '\[delta "light"\]'
 assert_file_missing "$(lazygit --print-config-dir)/config.yml"
 assert_file_missing "${HOME}/.config/git/ignore"
+assert_file_missing "${HOME}/.config/dotfiles/git-signing.pub"
+assert "git commit.gpgsign unset" \
+  test -z "$(git config --global commit.gpgsign 2>/dev/null || true)"
+assert "git tag.gpgsign unset" \
+  test -z "$(git config --global tag.gpgsign 2>/dev/null || true)"
+assert "git gpg.format unset" \
+  test -z "$(git config --global gpg.format 2>/dev/null || true)"
+assert "git user.signingkey unset" \
+  test -z "$(git config --global user.signingkey 2>/dev/null || true)"
+assert "github insteadOf unset" \
+  test -z "$(git config --global --get url.git@github.com:.insteadOf 2>/dev/null || true)"
 # git binaries retained
 assert_command delta
 assert_command lazygit
@@ -422,7 +479,6 @@ assert_file_missing "${HOME}/.config/dotfiles/ssh-wrapper.sh"
 assert_file_missing "${HOME}/.ssh/config.d/dotfiles-defaults"
 assert_file_not_contains "${HOME}/.ssh/config" "Include config.d/dotfiles-defaults"
 assert_dir_exists "${HOME}/.ssh"
-assert_file_exists "${HOME}/.ssh/id_ed25519"
 assert_file_exists "${HOME}/.ssh/config"
 
 # Module status cleared after uninstall

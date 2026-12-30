@@ -6,7 +6,7 @@
 #   - User identity (name, email)
 #   - delta (syntax-highlighted diff pager) via cargo
 #   - lazygit (git TUI) via go install
-#   - SSH commit signing (reuses key from ssh module)
+#   - SSH commit signing (macOS local key, Linux forwarded agent)
 #   - Global gitignore (~/.config/git/ignore)
 #   - Modern workflow defaults (rebase, autostash, histogram diff, etc.)
 #   - lazygit config (Nerd Font icons, delta diff renderer)
@@ -21,6 +21,8 @@ MODULE_PLATFORM="all"
 MODULE_DEPS=("ssh" "rust" "golang")
 
 _GIT_GLOBAL_IGNORE="${HOME}/.config/git/ignore"
+_GIT_SSH_PUB_KEY="${HOME}/.ssh/id_ed25519.pub"
+_GIT_LINUX_SIGNING_PUB="${DOTFILES_CONFIG_DIR}/git-signing.pub"
 # Minimum delta version supporting [delta "dark"] / [delta "light"] sections.
 # 0.20.0 is also where delta gained the OSC1717 support lazygit's in-view hunk
 # staging relies on, so this floor covers both.
@@ -195,6 +197,104 @@ GITIGNORE
   core::summary "    ✓ config → ~/.config/git/ignore (global gitignore)"
 }
 
+# Print ssh-ed25519 public keys currently offered by ssh-agent, one per line.
+_git::linux_agent_ed25519_keys() {
+  ssh-add -L 2>/dev/null | awk '$1 == "ssh-ed25519" { print }' || true
+}
+
+_git::write_linux_signing_pub() {
+  local key="${1}"
+  mkdir -p "${DOTFILES_CONFIG_DIR}"
+  printf '%s\n' "${key}" >"${_GIT_LINUX_SIGNING_PUB}"
+  chmod 644 "${_GIT_LINUX_SIGNING_PUB}"
+}
+
+# Ask which forwarded ed25519 key to pin. Requires a TTY.
+_git::choose_linux_signing_key() {
+  local -a keys=("$@")
+  local i=0
+  local choice=""
+  local fingerprint=""
+
+  printf '  Multiple ssh-ed25519 keys are available in ssh-agent.\n' >&2
+  printf '  Select the key to use for git commit signing:\n' >&2
+  for key in "${keys[@]}"; do
+    i=$((i + 1))
+    fingerprint="$(printf '%s\n' "${key}" | ssh-keygen -lf - | awk '{print $2}')"
+    printf '    %d) %s %s\n' "${i}" "${fingerprint}" \
+      "$(printf '%s\n' "${key}" | awk '{print $3}')" >&2
+  done
+
+  while true; do
+    read -rp "  Key number: " choice || true
+    if [[ "${choice}" =~ ^[0-9]+$ ]] &&
+      ((choice >= 1 && choice <= ${#keys[@]})); then
+      printf '%s\n' "${keys[$((choice - 1))]}"
+      return 0
+    fi
+    printf '  Enter a number between 1 and %d.\n' "${#keys[@]}" >&2
+  done
+}
+
+# Pin the Linux signing identity to a public-key file copied from the
+# forwarded macOS agent. An existing file is kept and only warned about.
+_git::ensure_linux_signing_pub() {
+  local -a keys=()
+  local key=""
+  local line=""
+
+  if [[ -f "${_GIT_LINUX_SIGNING_PUB}" ]]; then
+    core::log WARN "Linux signing pubkey already exists: ${_GIT_LINUX_SIGNING_PUB}"
+    core::summary "    ⚠ keeping existing ${_GIT_LINUX_SIGNING_PUB}"
+    return 0
+  fi
+
+  while IFS= read -r line || [[ -n "${line}" ]]; do
+    [[ -n "${line}" ]] && keys+=("${line}")
+  done < <(_git::linux_agent_ed25519_keys)
+
+  case "${#keys[@]}" in
+  0)
+    core::log WARN "No ssh-ed25519 key in ssh-agent — signing pubkey not saved"
+    core::summary "    — Linux signing pubkey not saved (no forwarded agent key)"
+    core::summary "      ℹ re-run from macOS with ForwardAgent to copy the pubkey"
+    return 0
+    ;;
+  1)
+    _git::write_linux_signing_pub "${keys[0]}"
+    core::log INFO "Saved Linux signing pubkey from forwarded agent"
+    core::summary "    ✓ signing pubkey → ${_GIT_LINUX_SIGNING_PUB}"
+    return 0
+    ;;
+  esac
+
+  if [[ ! -t 0 ]]; then
+    core::log ERROR "Multiple ssh-ed25519 keys in ssh-agent and no TTY"
+    return 1
+  fi
+
+  key="$(_git::choose_linux_signing_key "${keys[@]}")" || return 1
+  _git::write_linux_signing_pub "${key}"
+  core::log INFO "Saved selected Linux signing pubkey"
+  core::summary "    ✓ signing pubkey → ${_GIT_LINUX_SIGNING_PUB}"
+}
+
+_git::enable_ssh_signing() {
+  local git_version="${1}"
+
+  git config --global commit.gpgsign true
+  git config --global tag.gpgsign true
+  git config --global gpg.format ssh
+
+  if [[ "${DOTFILES_OS}" == "mac" ]]; then
+    git config --global user.signingkey "${_GIT_SSH_PUB_KEY}"
+  else
+    _git::ensure_linux_signing_pub || return 1
+    git config --global user.signingkey "${_GIT_LINUX_SIGNING_PUB}"
+  fi
+  core::summary "    ✓ config → SSH commit signing (git ${git_version})"
+}
+
 # Configure modern git workflow defaults, delta integration, and SSH signing.
 _git::configure_workflow() {
   # -- Workflow --
@@ -246,14 +346,7 @@ _git::configure_workflow() {
 
   # SSH commit signing requires git >= 2.34.
   if core::version_ge "${git_version}" "2.34"; then
-    # Sign all commits and tags (GitHub shows Verified badge)
-    git config --global commit.gpgsign true
-    git config --global tag.gpgsign true
-    # Use SSH key format instead of GPG
-    git config --global gpg.format ssh
-    # Use the ed25519 SSH key as signing key
-    git config --global user.signingkey "${HOME}/.ssh/id_ed25519.pub"
-    core::summary "    ✓ config → SSH commit signing (git ${git_version})"
+    _git::enable_ssh_signing "${git_version}" || return 1
   else
     core::log WARN "Git ${git_version} < 2.34 — skipping SSH signing config"
     core::summary "    — skipped SSH signing (git ${git_version} < 2.34)"
@@ -291,80 +384,23 @@ _git::configure_workflow() {
   git config --global core.excludesFile "${_GIT_GLOBAL_IGNORE}"
 
   # -- GitHub SSH --
-  # Use SSH for all GitHub operations (clone, fetch, push).
-  # This is a widely adopted best practice — avoids HTTPS password prompts
-  # and works better with SSH key authentication already configured by the ssh module.
-  # Only configure if this machine's SSH key is registered on GitHub
-  # (skipped in CI where key push was not performed).
-  local key_body
-  key_body="$(awk '{print $2}' "${HOME}/.ssh/id_ed25519.pub" 2>/dev/null || true)"
-  if [[ -n "${key_body}" ]] && gh ssh-key list 2>/dev/null | grep -qF "${key_body}"; then
-    git config --global url."git@github.com:".insteadOf "https://github.com/"
+  # macOS rewrites GitHub HTTPS to SSH only when this machine's key is
+  # registered on GitHub. CI skips the key push, so rewrite stays off.
+  #
+  # Linux has no local GitHub private key. SSH to GitHub works only for the
+  # current login when macOS forwards its agent. A global insteadOf would
+  # rewrite every HTTPS clone to SSH, including sessions with no forwarded
+  # agent, so Linux keeps HTTPS.
+  local key_body=""
+  if [[ "${DOTFILES_OS}" == "mac" ]]; then
+    key_body="$(awk '{print $2}' "${_GIT_SSH_PUB_KEY}" 2>/dev/null || true)"
+    if [[ -n "${key_body}" ]] && gh ssh-key list 2>/dev/null | grep -qF "${key_body}"; then
+      git config --global url."git@github.com:".insteadOf "https://github.com/"
+    fi
   fi
 
   core::log INFO "Configured git workflow defaults"
   core::summary "    ✓ config → ~/.gitconfig (workflow, delta, signing, gitignore)"
-}
-
-# Push SSH public key to GitHub as a signing key (separate from authentication key).
-# Skipped in non-interactive environments (no TTY) since auth flows require interaction.
-# Requires the "admin:ssh_signing_key" OAuth scope on gh — requests it via
-# gh auth refresh if not already granted.
-_git::push_signing_key_to_github() {
-  # Auth and scope refresh require interactive flows — skip entirely without TTY.
-  if [[ ! -t 0 ]]; then
-    core::log INFO "No TTY — skipping signing key push"
-    core::summary "    — skipped signing key push (non-interactive)"
-    return 0
-  fi
-
-  local pub_key="${HOME}/.ssh/id_ed25519.pub"
-  if [[ ! -f "${pub_key}" ]]; then
-    core::log WARN "SSH public key not found (${pub_key}) — skipping signing key push"
-    core::summary "    — skipped signing key push (no public key)"
-    return 0
-  fi
-  local key_title
-  key_title="$(awk '{print $3}' "${pub_key}")"
-
-  # Check auth status and scope in one call.
-  local auth_output
-  auth_output="$(gh auth status 2>&1)" || {
-    core::log INFO "gh not authenticated — starting interactive login"
-    # --skip-ssh-key: key upload is handled by ssh module, not here.
-    if ! gh auth login --skip-ssh-key; then
-      core::log WARN "GitHub authentication failed — skipping signing key push"
-      core::summary "    — skipped signing key push (auth failed)"
-      return 0
-    fi
-    auth_output="$(gh auth status 2>&1)"
-  }
-
-  # Ensure gh has the admin:ssh_signing_key scope (required for signing key operations).
-  if [[ "${auth_output}" != *"admin:ssh_signing_key"* ]]; then
-    core::log INFO "Requesting admin:ssh_signing_key scope from GitHub"
-    if ! gh auth refresh -h github.com -s admin:ssh_signing_key; then
-      core::log ERROR "Failed to refresh gh scope for signing key"
-      return 1
-    fi
-  fi
-
-  # Check if this key is already registered as a signing key on GitHub.
-  local key_body
-  key_body="$(awk '{print $2}' "${pub_key}")"
-  if gh ssh-key list 2>/dev/null | grep -F "${key_body}" | grep -q "signing"; then
-    core::log INFO "SSH signing key already registered on GitHub"
-    core::summary "    ✓ SSH signing key already on GitHub"
-  else
-    if gh ssh-key add "${pub_key}" --title "${key_title}" --type signing; then
-      core::log INFO "Pushed SSH signing key to GitHub"
-      core::summary "    ✓ SSH signing key pushed to GitHub"
-    else
-      core::log WARN "Failed to push SSH signing key to GitHub"
-      core::summary "    — failed to push signing key (check gh auth scope)"
-      return 1
-    fi
-  fi
 }
 
 install() {
@@ -373,7 +409,6 @@ install() {
   _git::configure_lazygit || return 1
   _git::write_global_gitignore || return 1
   _git::configure_workflow || return 1
-  _git::push_signing_key_to_github || return 1
 }
 
 uninstall() {
@@ -406,6 +441,9 @@ uninstall() {
   git config --global --unset tag.gpgsign 2>/dev/null || true
   git config --global --unset gpg.format 2>/dev/null || true
   git config --global --unset user.signingkey 2>/dev/null || true
+  if [[ "${DOTFILES_OS}" == "linux" ]]; then
+    rm -f "${_GIT_LINUX_SIGNING_PUB}"
+  fi
 
   # Fsmonitor / untrackedcache
   git config --global --unset core.untrackedcache 2>/dev/null || true
@@ -414,8 +452,10 @@ uninstall() {
   git config --global --unset core.excludesFile 2>/dev/null || true
   rm -f "${_GIT_GLOBAL_IGNORE}"
 
-  # GitHub SSH insteadOf
-  git config --global --unset url."git@github.com:".insteadOf 2>/dev/null || true
+  # GitHub SSH insteadOf (written on macOS only)
+  if [[ "${DOTFILES_OS}" == "mac" ]]; then
+    git config --global --unset url."git@github.com:".insteadOf 2>/dev/null || true
+  fi
 
   # Lazygit config. uninstall() may not assume DOTFILES_PKG_MANAGER, but it may
   # use DOTFILES_OS — needed here only if lazygit itself is already gone.

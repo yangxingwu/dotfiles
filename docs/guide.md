@@ -589,17 +589,31 @@ The installer configures modern git defaults that eliminate common friction:
 **What it is:** Git commits and tags are signed with your SSH key. GitHub shows
 a "Verified" badge next to signed commits.
 
-**Why SSH instead of GPG:** The SSH key already exists (this project generates
-it automatically). Setup is simpler, and GitHub supports it natively.
+**Why SSH instead of GPG:** The SSH key already exists on macOS (this project
+generates it automatically). Setup is simpler, and GitHub supports it natively.
 
-Configured automatically:
+Configured automatically (git >= 2.34):
 - `commit.gpgsign = true` — sign every commit
 - `tag.gpgsign = true` — sign every tag
 - `gpg.format = ssh` — use SSH signatures
-- `user.signingkey = ~/.ssh/id_ed25519.pub` — signing key
+- macOS: `user.signingkey = ~/.ssh/id_ed25519.pub`
+- Linux: `user.signingkey = ~/.config/dotfiles/git-signing.pub`
 
-The signing key is uploaded to GitHub during install, separately from the
-authentication key. To view it:
+On Linux, install copies the signing public key from the forwarded agent.
+One ed25519 key is saved automatically. Several keys are listed by
+fingerprint for you to choose; without a TTY the install fails. If
+`git-signing.pub` already exists, install warns and keeps it. Signing stays
+enabled even if the pubkey has not been copied yet; `git commit` then fails
+until a forwarded install writes the file and the agent holds the matching
+private key.
+
+On macOS, GitHub HTTPS URLs are rewritten to SSH only after the local public
+key is registered on GitHub. Linux keeps HTTPS: it has no local GitHub
+private key, and SSH works only while a macOS agent is forwarded into the
+current login.
+
+The signing key is uploaded to GitHub during macOS ssh install, separately from
+the authentication key. To view it:
 
 ```bash
 gh ssh-key list
@@ -969,14 +983,25 @@ After installation completes, full LSP features are available.
 
 ### Key management
 
-The installer generates an ed25519 SSH key pair (no passphrase) and pushes the
-public key to GitHub for both authentication and commit signing.
+macOS holds the only private key. The installer generates a passphrase-protected
+ed25519 key pair (if absent), stores the passphrase in Keychain, and pushes the
+public key to GitHub for both authentication and commit signing. An existing
+key with an empty passphrase is upgraded on the next interactive
+`./install.sh --only ssh,git`.
 
-**What is configured:**
+Linux does not generate a key or start a local agent. SSH and git use the
+agent forwarded from macOS. If an older install left `~/.ssh/id_ed25519` on
+Linux, remove it yourself so OpenSSH does not keep offering that local key.
 
-- `~/.ssh/id_ed25519` — private key (generated if absent)
+**What is configured on macOS:**
+
+- `~/.ssh/id_ed25519` — private key (generated if absent, passphrase required)
 - `~/.ssh/id_ed25519.pub` — public key (pushed to GitHub)
 - Key comment format: `user@hostname-YYYYMMDD`
+- `~/.config/dotfiles/ssh-agent.sh` — loads the key from Keychain at login
+
+Install prompts mention `openssl rand -base64 32` as one way to generate a
+passphrase. Save it before pasting it into `ssh-keygen`.
 
 ### Connection multiplexing
 
@@ -1003,12 +1028,39 @@ for the next 10 minutes.
 | `Compression` | yes | Compress data (faster on slow links) |
 | `ControlMaster` | auto | Connection multiplexing |
 | `ControlPersist` | 10m | Keep master connection open 10 minutes |
-| `IdentityFile` | `~/.ssh/id_ed25519` | Default key for all hosts |
-| `IdentitiesOnly` | yes | Only offer configured keys (not all in agent) |
+| `IdentityFile` | `~/.ssh/id_ed25519` | macOS only: default key for all hosts |
+| `IdentitiesOnly` | yes | macOS only: only offer configured keys |
+| `AddKeysToAgent` | yes | macOS only: add the key to the agent on use |
+| `UseKeychain` | yes | macOS only: read the key passphrase from Keychain |
+
+Linux omits `IdentitiesOnly` so OpenSSH can still use keys from a forwarded
+agent. `IdentityFile` is omitted because this host does not hold
+`~/.ssh/id_ed25519`. `UseKeychain` is Apple-specific and is never written
+on Linux.
 
 These defaults are loaded from a managed block at the end of `~/.ssh/config`.
 Add Host entries above that block. A Host entry appended after it cannot
 override the defaults.
+
+### Agent forwarding to Linux
+
+The installer does not write `ForwardAgent`. After install it prints a
+reminder, and on macOS the managed `~/.ssh/config` block repeats it. Add it
+yourself on macOS for each trusted Linux development host, above the managed
+Include block:
+
+```
+Host my-linux-dev
+    HostName 192.168.1.100
+    User yourname
+    ForwardAgent yes
+```
+
+Then SSH in and confirm with `ssh-add -l`. If you just changed the Host block,
+disconnect any multiplexed master first (`ControlPersist` keeps it for 10
+minutes). Then run `./install.sh --only ssh,git` on Linux so it can copy the
+signing public key. Later commits need the same forwarded agent, but not
+another install, unless the macOS key was rotated.
 
 ### Password-based login (sshpass wrapper)
 
@@ -1037,6 +1089,7 @@ ssh server.example.com
 - `~/.ssh/passwords/` — password files (one per host, mode 600)
 - `~/.ssh/sockets/` — control sockets for multiplexing
 - `~/.config/dotfiles/ssh-wrapper.sh` — wrapper function (sourced from .zshrc)
+- `~/.config/dotfiles/ssh-agent.sh` — macOS Keychain agent loader (sourced from .zshrc)
 
 ---
 
@@ -1098,7 +1151,7 @@ Running `./install.sh` again updates them idempotently.
 | `sheldon` | `eval "$(sheldon source)"` (includes inline `compinit`) |
 | `atuin` | `eval "$(atuin init zsh)"` |
 | `starship` | `eval "$(starship init zsh)"` |
-| `ssh` | `source "${HOME}/.config/dotfiles/ssh-wrapper.sh"` |
+| `ssh` | macOS: source ssh-agent.sh and ssh-wrapper.sh; Linux: source ssh-wrapper.sh |
 | `zsh-config` | Environment variables, history, options, aliases |
 
 ### Files written to ~/.zshenv (managed blocks)
@@ -1116,6 +1169,8 @@ Running `./install.sh` again updates them idempotently.
 |---|---|---|
 | `~/.config/dotfiles/fzf.zsh` | fzf | fzf environment variables, key bindings, Ctrl+G widget |
 | `~/.config/dotfiles/ssh-wrapper.sh` | ssh | ssh() wrapper function for sshpass |
+| `~/.config/dotfiles/ssh-agent.sh` | ssh | macOS Keychain agent loader |
+| `~/.config/dotfiles/git-signing.pub` | git | Linux pinned signing public key |
 | `~/.config/atuin/config.toml` | atuin | Sync disabled, local history only |
 | `~/.config/bat/config` | cli-tools | `--theme-dark` / `--theme-light` (Catppuccin Mocha / Latte) |
 | `com.superlogical.rex` (UserDefaults) | rex | Font, size, cursor (macOS only) |
@@ -1136,8 +1191,8 @@ Running `./install.sh` again updates them idempotently.
 |---|---|
 | `~/.ssh/config` | Host definitions; managed Include block at the end |
 | `~/.ssh/config.d/dotfiles-defaults` | Managed Host * defaults |
-| `~/.ssh/id_ed25519` | Private key |
-| `~/.ssh/id_ed25519.pub` | Public key |
+| `~/.ssh/id_ed25519` | Private key (macOS) |
+| `~/.ssh/id_ed25519.pub` | Public key (macOS) |
 | `~/.ssh/passwords/` | Password files for sshpass (one per host) |
 | `~/.ssh/sockets/` | Control sockets for connection multiplexing |
 
